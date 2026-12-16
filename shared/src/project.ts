@@ -8,8 +8,6 @@ export const counterSchema = z.object({
   step: z.number().int().min(1),
   unit: z.string().trim().min(1).max(30),
   target: z.number().int().min(1).optional(),
-  // Reihen pro Rapport, z. B. 4 bei „Reihe 1–4 dreimal“: dann ist target = 12 und die App zeigt „Rapport 2/3“.
-  rapport: z.number().int().min(1).optional(),
   // Zählt der Zähler Reihen, laufen Kapitel- und Projektreihen mit. Beim Nähen oder Maschenaufnehmen nicht.
   countsRows: z.boolean(),
 })

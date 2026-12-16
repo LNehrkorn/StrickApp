@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useWebHaptics } from 'web-haptics/react'
 import { Button } from '@/components/ui/button'
+import { YarnLine } from '@/components/yarn-line'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { db, newId, update } from '@/lib/db'
 import { type Change, count, currentChapter, isChapterDone, rowsLabel, toggle } from '../utils/progress'
@@ -47,12 +48,20 @@ export function ProjectView({ id }: { id: string }) {
   const chapterOf = (p: Project, chapterId: string) => p.chapters.find((c) => c.id === chapterId)
   const sectionOf = (p: Project, chapterId: string, sectionId: string) =>
     chapterOf(p, chapterId)?.sections.find((s) => s.id === sectionId)
+  const removeTodo = (chapterId: string, sectionId: string, todoId: string) =>
+    removeWithUndo('ToDo', (p) => {
+      const section = sectionOf(p, chapterId, sectionId)
+      if (section) section.todos = section.todos.filter((t) => t.id !== todoId)
+    })
 
   return (
     <main className="mx-auto grid max-w-3xl gap-4 p-4 pb-24 sm:p-8">
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-bold tracking-tight text-balance">{project.title}</h1>
+          <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight text-balance">
+            {project.title}
+          </h1>
+          <YarnLine />
           <p className="text-muted-foreground tabular-nums">
             {doneChapters}/{project.chapters.length} Kapitel · {rowsLabel(project.rows)} gesamt
           </p>
@@ -87,6 +96,7 @@ export function ProjectView({ id }: { id: string }) {
               onToggle={() => apply(toggle(project, todo.id))}
               onCount={(direction) => apply(count(project, todo.id, direction))}
               onEdit={() => setForm({ kind: 'todo', chapterId: chapter.id, sectionId, todoId: todo.id })}
+              onDelete={() => removeTodo(chapter.id, sectionId, todo.id)}
             />
           )}
         />
@@ -156,13 +166,7 @@ export function ProjectView({ id }: { id: string }) {
           value={sectionOf(project, form.chapterId, form.sectionId)?.todos.find((t) => t.id === form.todoId)}
           onClose={() => setForm(undefined)}
           onDelete={
-            form.todoId
-              ? () =>
-                  removeWithUndo('ToDo', (p) => {
-                    const section = sectionOf(p, form.chapterId, form.sectionId)
-                    if (section) section.todos = section.todos.filter((t) => t.id !== form.todoId)
-                  })
-              : undefined
+            form.todoId ? () => removeTodo(form.chapterId, form.sectionId, form.todoId ?? '') : undefined
           }
           onSave={(value) =>
             update(project, (p) => {

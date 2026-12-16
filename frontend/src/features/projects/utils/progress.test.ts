@@ -83,10 +83,8 @@ test('Kapitel ohne ToDos ist nicht fertig', () => {
   expect(isChapterDone({ id: 'x', title: 'Leer', rows: 0, sections: [] })).toBe(false)
 })
 
-test('Rapport-Anzeige', () => {
-  const c = { value: 5, step: 1, unit: 'Reihen', target: 12, rapport: 4, countsRows: true }
-  expect(counterLabel(c)).toBe('Rapport 2/3 · 1/4 Reihen')
-  expect(counterLabel({ ...c, value: 12 })).toBe('3/3 Rapporte fertig')
-  expect(counterLabel({ ...c, rapport: undefined, value: 2 })).toBe('2/12 Reihen')
-  expect(counterLabel({ ...c, rapport: undefined, target: undefined })).toBe('5 Reihen')
+test('Zähler-Anzeige', () => {
+  const c = { value: 2, step: 1, unit: 'Reihen', target: 12, countsRows: true }
+  expect(counterLabel(c)).toBe('2/12 Reihen')
+  expect(counterLabel({ ...c, target: undefined })).toBe('2 Reihen')
 })

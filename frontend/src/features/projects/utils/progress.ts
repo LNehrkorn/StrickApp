@@ -50,12 +50,6 @@ export function toggle(project: Project, todoId: string): Change {
 }
 
 export function counterLabel(c: Counter) {
-  if (c.rapport && c.target) {
-    const rapports = Math.ceil(c.target / c.rapport)
-    const doneRapports = Math.min(Math.floor(c.value / c.rapport), rapports)
-    if (doneRapports === rapports) return `${rapports}/${rapports} Rapporte fertig`
-    return `Rapport ${doneRapports + 1}/${rapports} · ${c.value % c.rapport}/${c.rapport} ${c.unit}`
-  }
   return c.target ? `${c.value}/${c.target} ${c.unit}` : `${c.value} ${c.unit}`
 }
 

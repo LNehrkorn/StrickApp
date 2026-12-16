@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
-/* Entwurf „Zuckerwatte“: zartes Rosa, Beerenrosa für Aktionen, Gold fürs aktuelle Kapitel.
-   Namen wie bei shadcn/ui, damit kopierte Bausteine passen. Kontraste ≥ 4.5:1 geprüft. */
+/* Design „Zuckerwatte“ mit Strick-Look A (Naht), siehe DESIGN.md. Namen wie bei shadcn/ui.
+   Kontraste ≥ 4.5:1 in hell und dunkel geprüft. */
 :root {
+  color-scheme: light dark;
   --radius: 1.25rem;
-  --background: #fdf1f4;
-  --foreground: #4a2b3b;
+  --background: #fdf3f5;
+  --foreground: #3f2433;
   --card: #fffafb;
   --card-foreground: var(--foreground);
   --primary: #b0436e;
   --primary-foreground: #ffffff;
-  --secondary: #fbe4ec;
+  --secondary: #fbe7ee;
   --secondary-foreground: var(--foreground);
-  --muted: #fbe4ec;
+  --muted: #fbe7ee;
   --muted-foreground: #7a556e;
-  --accent: #fbe4ec;
+  --accent: #fbe7ee;
   --accent-foreground: var(--foreground);
   --destructive: #c0392b;
-  --border: #f5d9e3;
-  --input: #ecc3d2;
+  --border: #f1d9e2;
+  --input: #e2b9ca;
   --ring: var(--primary);
-  --highlight: #c8a56a;
+  --highlight: #a07a35;
+  --highlight-soft: #f6ecd9;
+  --highlight-foreground: #7d5f26;
+  --seam: #d79ab2;
+  /* Maschenbild glatt rechts als Hintergrund */
+  --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cg fill='%23000' fill-opacity='.045'%3E%3Cellipse cx='4.2' cy='6' rx='2.4' ry='5' transform='rotate(-28 4.2 6)'/%3E%3Cellipse cx='9.8' cy='6' rx='2.4' ry='5' transform='rotate(28 9.8 6)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #1c1217;
+    --foreground: #f7e9ef;
+    --card: #271a21;
+    --primary: #f08cb0;
+    --primary-foreground: #2a0f1c;
+    --secondary: #33222b;
+    --muted: #33222b;
+    --muted-foreground: #c3a3b4;
+    --accent: #33222b;
+    --destructive: #ff8a7a;
+    --border: #3d2a34;
+    --input: #5a3a4a;
+    --highlight: #d9b878;
+    --highlight-soft: #3a2e1f;
+    --highlight-foreground: #e6c88c;
+    --seam: #7a4a60;
+    --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Cellipse cx='4.2' cy='6' rx='2.4' ry='5' transform='rotate(-28 4.2 6)'/%3E%3Cellipse cx='9.8' cy='6' rx='2.4' ry='5' transform='rotate(28 9.8 6)'/%3E%3C/g%3E%3C/svg%3E");
+  }
 }
 
 @theme inline {
@@ -45,6 +73,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-highlight: var(--highlight);
+  --color-highlight-soft: var(--highlight-soft);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-seam: var(--seam);
   --font-sans: "Quicksand Variable", ui-rounded, system-ui, sans-serif;
 }
 
@@ -55,6 +86,8 @@
   body {
     @apply bg-background font-sans font-medium text-foreground antialiased;
     caret-color: var(--primary);
+    background-image: var(--knit);
+    min-height: 100dvh;
     touch-action: manipulation; /* kein Doppeltipp-Zoom beim schnellen Zählen */
     -webkit-tap-highlight-color: transparent;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
@@ -63,4 +96,30 @@
   ::selection {
     @apply bg-primary/20;
   }
+}
+
+/* Naht: gestrichelter Faden innen am Kartenrand */
+@utility seam {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 2px dashed var(--seam);
+    border-radius: calc(var(--radius) + 2px);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}
+
+/* antd-mobile an unsere Farben binden */
+:root {
+  --adm-color-primary: var(--primary);
+  --adm-color-danger: var(--destructive);
+  --adm-color-background: var(--card);
+  --adm-color-text: var(--foreground);
+  --adm-font-family: inherit;
+  --adm-font-size-main: 1rem;
+  --adm-color-background-body: var(--background);
+  --adm-color-text-light-solid: var(--primary-foreground);
 }

@@ -83,7 +83,6 @@ export function TodoForm({ value, onSave, onDelete, onClose }: FormProps<Omit<To
                 step: Number(d.get('step')) || 1,
                 unit: text(d, 'unit') || 'Reihen',
                 target: optionalNumber(d, 'target'),
-                rapport: optionalNumber(d, 'rapport'),
                 countsRows: d.get('countsRows') === 'on',
               }
             : undefined,
@@ -114,9 +113,6 @@ export function TodoForm({ value, onSave, onDelete, onClose }: FormProps<Omit<To
           </Field>
           <Field label="Ziel (optional)">
             <Input name="target" type="number" inputMode="numeric" min={1} defaultValue={c?.target} />
-          </Field>
-          <Field label="Reihen pro Rapport">
-            <Input name="rapport" type="number" inputMode="numeric" min={1} defaultValue={c?.rapport} />
           </Field>
         </div>
         <CheckField

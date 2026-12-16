@@ -1,6 +1,7 @@
 import type { Chapter, Todo } from '@strickapp/shared/project'
 import { CircleCheck, Pencil, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Stitches } from '@/components/stitches'
 import { Button } from '@/components/ui/button'
 import { isChapterDone, rowsLabel, todosOf } from '../utils/progress'
 
@@ -31,7 +32,7 @@ export function ChapterCard({
   return (
     <details
       open={current || editing}
-      className={`group rounded-[1.75rem] border bg-card p-5 shadow-[0_4px_14px_-8px] shadow-primary/40 ${current ? 'border-highlight ring-4 ring-highlight/25' : ''}`}
+      className={`group seam rounded-[1.75rem] border bg-card p-5 shadow-[0_8px_24px_-12px] shadow-primary/30 ${current ? 'border-highlight ring-4 ring-highlight/20' : ''}`}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3">
         {done && <CircleCheck className="size-6 shrink-0 text-primary" aria-label="Fertig" />}
@@ -58,6 +59,14 @@ export function ChapterCard({
           </Button>
         )}
       </summary>
+      {current && todos.length > 0 && (
+        <div className="mt-2 grid gap-2.5">
+          <span className="justify-self-start rounded-full bg-highlight-soft px-3 py-1 text-sm font-bold text-highlight-foreground">
+            Aktuelles Kapitel
+          </span>
+          <Stitches done={todos.filter((t) => t.done).length} total={needed} count={18} />
+        </div>
+      )}
       <div className="mt-3 grid gap-4">
         {todos.length === 0 && !editing && <p className="text-sm text-muted-foreground">Noch keine ToDos.</p>}
         {chapter.sections.map((section) => (
@@ -77,7 +86,7 @@ export function ChapterCard({
                 )}
               </div>
             )}
-            <ul className="grid gap-2">{section.todos.map((t) => renderTodo(t, section.id))}</ul>
+            <ul className="divide-y border-t">{section.todos.map((t) => renderTodo(t, section.id))}</ul>
             {editing && (
               <Button variant="outline" onClick={() => onAddTodo(section.id)}>
                 <Plus aria-hidden /> ToDo hinzufügen
