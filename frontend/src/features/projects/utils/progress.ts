@@ -17,12 +17,15 @@ export function isChapterDone(chapter: Chapter) {
 export const isSectionDone = (section: Section) =>
   section.todos.length > 0 && section.todos.every((t) => t.done)
 
-// Gesamtfortschritt in Prozent: erledigte ToDos, die ein Kapitel zum Fertigwerden braucht.
-export function projectProgress(project: Project) {
-  const counts = project.chapters.map(chapterCount)
+// Fortschritt in Prozent: erledigte ToDos, die die Kapitel zum Fertigwerden brauchen.
+function percent(chapters: Chapter[]) {
+  const counts = chapters.map(chapterCount)
   const needed = counts.reduce((sum, c) => sum + c.needed, 0)
   return needed ? Math.round((counts.reduce((sum, c) => sum + c.done, 0) / needed) * 100) : 0
 }
+
+export const projectProgress = (project: Project) => percent(project.chapters)
+export const chapterProgress = (chapter: Chapter) => percent([chapter])
 
 export const currentChapter = (project: Project) => project.chapters.find((c) => !isChapterDone(c))
 

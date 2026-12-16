@@ -1,6 +1,7 @@
 import type { Chapter, Project, Section } from '@strickapp/shared/project'
 import { expect, test } from 'vitest'
 import {
+  chapterProgress,
   count,
   counterLabel,
   currentChapter,
@@ -109,4 +110,5 @@ test('Gesamtfortschritt und fertige Abschnitte', () => {
   for (let i = 0; i < 3; i++) p = count(p, 'reihen', 1).project
   expect(isSectionDone(firstSection(p))).toBe(true)
   expect(projectProgress({ ...p, chapters: [] })).toBe(0)
+  expect(chapterProgress(p.chapters[0] as Chapter)).toBe(100)
 })

@@ -2,26 +2,12 @@ import type { SyncResponse } from '@strickapp/shared/sync'
 import { db } from '@/lib/db'
 
 // Was dieses Gerät schon abgeglichen hat: Serverzeit für Neues vom Server, Gerätezeit für eigene Änderungen.
-const keys = { code: 'syncCode', since: 'syncSince', pushed: 'syncPushed' }
+// „v2“: Geräte, die vorher einen eigenen Code hatten, laden einmal alles in den gemeinsamen Bereich.
+const keys = { since: 'syncSince.v2', pushed: 'syncPushed.v2' }
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-
-export function syncCode() {
-  let code = localStorage.getItem(keys.code)
-  if (!code) {
-    const chars = [...crypto.getRandomValues(new Uint8Array(20))].map((b) => ALPHABET[b % 32])
-    code = chars.join('').match(/.{5}/g)?.join('-') ?? ''
-    localStorage.setItem(keys.code, code)
-  }
-  return code
-}
-
-// Neuer Code = neu anfangen: alles Eigene hochladen und alles vom Server holen.
-export function setSyncCode(code: string) {
-  localStorage.setItem(keys.code, code.trim().toUpperCase())
-  localStorage.removeItem(keys.since)
-  localStorage.removeItem(keys.pushed)
-}
+// shortcut: ein gemeinsamer Code für alle Geräte, damit es ohne Eingabe überall klappt; wer die App-Adresse
+// kennt, kann mitlesen. Eigene Codes oder Login einbauen, sobald eine zweite Person die App nutzt.
+export const SYNC_CODE = 'FP4Q7-49FRU-HYXZW-YNSHD'
 
 export async function syncNow() {
   const startedAt = Date.now()
@@ -30,7 +16,7 @@ export async function syncNow() {
   const projects = await db.projects.where('updatedAt').above(pushed).toArray()
   const res = await fetch('/api/sync', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${syncCode()}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${SYNC_CODE}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ since, projects }),
   })
   if (!res.ok) throw new Error(`Sync fehlgeschlagen (${res.status})`)

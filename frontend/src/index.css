@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
+/* dark:-Klassen der shadcn-Bausteine nie aktiv: die App ist immer hell */
+@custom-variant dark (&:is(.dark *));
+
 /* Design „Zuckerwatte“ mit Strick-Look A (Naht), siehe DESIGN.md. Namen wie bei shadcn/ui.
-   Kontraste ≥ 4.5:1 in hell und dunkel geprüft. */
+   Kontraste ≥ 4.5:1 geprüft. Nur hell, kein Dark Mode (Lukas). */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --radius: 1.25rem;
   --background: #fdf3f5;
   --foreground: #3f2433;
@@ -27,28 +30,6 @@
   --seam: #d79ab2;
   /* Maschenbild glatt rechts als Hintergrund */
   --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cg fill='%23000' fill-opacity='.045'%3E%3Cellipse cx='4.2' cy='6' rx='2.4' ry='5' transform='rotate(-28 4.2 6)'/%3E%3Cellipse cx='9.8' cy='6' rx='2.4' ry='5' transform='rotate(28 9.8 6)'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1c1217;
-    --foreground: #f7e9ef;
-    --card: #271a21;
-    --primary: #f08cb0;
-    --primary-foreground: #2a0f1c;
-    --secondary: #33222b;
-    --muted: #33222b;
-    --muted-foreground: #c3a3b4;
-    --accent: #33222b;
-    --destructive: #ff8a7a;
-    --border: #3d2a34;
-    --input: #5a3a4a;
-    --highlight: #d9b878;
-    --highlight-soft: #3a2e1f;
-    --highlight-foreground: #e6c88c;
-    --seam: #7a4a60;
-    --knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cg fill='%23fff' fill-opacity='.035'%3E%3Cellipse cx='4.2' cy='6' rx='2.4' ry='5' transform='rotate(-28 4.2 6)'/%3E%3Cellipse cx='9.8' cy='6' rx='2.4' ry='5' transform='rotate(28 9.8 6)'/%3E%3C/g%3E%3C/svg%3E");
-  }
 }
 
 @theme inline {

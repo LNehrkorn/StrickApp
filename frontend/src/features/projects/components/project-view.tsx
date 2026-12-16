@@ -59,17 +59,19 @@ export function ProjectView({ id }: { id: string }) {
   return (
     <main className="mx-auto grid max-w-3xl gap-4 p-4 pb-24 sm:p-8">
       <ProgressBar project={project} />
-      <header className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight text-balance">
-            {project.title}
-          </h1>
-          <YarnLine />
-        </div>
-        <Button variant={editing ? 'default' : 'outline'} onClick={() => setEditing(!editing)}>
+      <header className="grid gap-2">
+        <Button
+          variant={editing ? 'default' : 'outline'}
+          className="justify-self-end"
+          onClick={() => setEditing(!editing)}
+        >
           {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
           {editing ? 'Fertig' : 'Bearbeiten'}
         </Button>
+        <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight break-words text-balance">
+          {project.title}
+        </h1>
+        <YarnLine />
       </header>
 
       {project.chapters.length === 0 && !editing && (

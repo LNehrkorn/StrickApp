@@ -74,9 +74,9 @@ function Group({ title, projects }: { title: string; projects: Project[] }) {
   return (
     <section>
       <h2 className="mb-2 px-4 text-sm font-bold tracking-wide text-muted-foreground uppercase">{title}</h2>
-      <ul className="seam divide-y overflow-hidden rounded-[1.75rem] border bg-card shadow-[0_8px_24px_-12px] shadow-primary/30">
+      <ul className="seam divide-y rounded-[1.75rem] border bg-card p-2.5 shadow-[0_8px_24px_-12px] shadow-primary/30">
         {projects.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className="overflow-hidden rounded-[1.25rem]">
             <SwipeAction
               rightActions={[{ key: 'delete', text: 'Löschen', color: 'danger', onClick: () => remove(p) }]}
             >
@@ -94,7 +94,7 @@ function ProjectRow({ project: p }: { project: Project }) {
   return (
     <Link
       to={`/p/${p.id}`}
-      className="flex min-h-16 items-center gap-4 px-5 py-4 outline-none focus-visible:bg-accent"
+      className="flex min-h-16 items-center gap-4 px-3 py-3 outline-none focus-visible:bg-accent"
     >
       <span
         className={`grid size-12 shrink-0 place-items-center rounded-2xl ${current || p.chapters.length === 0 ? 'bg-accent text-primary' : 'bg-highlight-soft text-highlight-foreground'}`}
@@ -108,7 +108,7 @@ function ProjectRow({ project: p }: { project: Project }) {
           {rowsLabel(p.rows)}
         </span>
         {current && (
-          <span className="mt-1.5 overflow-hidden">
+          <span className="mt-1.5">
             <Stitches done={projectProgress(p)} total={100} />
           </span>
         )}
