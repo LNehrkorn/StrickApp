@@ -15,6 +15,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/quicksand": "^5.3.1",
     "@strickapp/shared": "*",
+    "antd-mobile": "^5.43.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",

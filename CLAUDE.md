@@ -31,6 +31,17 @@ Sync: Geräte mit demselben Sync-Code teilen ihre Projekte; pro Projekt gewinnt 
   `useWebHaptics` aus `web-haptics/react` für Tipp-Feedback (Safari kann nicht vibrieren), `useWakeLock` beim Zählen.
 - Vor jedem Merge von UI-Code: Skill `web-design-guidelines` als Review, AccessLint für Kontraste.
 
+## Design (verbindlich)
+
+- **Erst Entwürfe, dann Code:** Jede sichtbare Änderung zuerst als Bild-Entwurf (iPhone, hell und dunkel) an Lukas, einbauen erst nach seiner Wahl.
+- Quelle der Wahrheit ist `frontend/DESIGN.md` (Format: `.claude/design-references/design-md-spec.md`, prüfen mit `npx @google/design.md lint frontend/DESIGN.md`).
+  Stil: „Zuckerwatte“, vertraut, cozy, professionell; zartes Rosa, Beerenrosa für Aktionen, Gold fürs aktuelle Kapitel, Quicksand, Pillenformen, Dark Mode.
+- Skills fürs Design immer nutzen (`.claude/skills/`): `impeccable` (vor jeder UI-Änderung `reference/craft-floor.md`),
+  `ui-ux-pro-max` (Paletten, Schriften, UX-Regeln), Emil Kowalskis Skills für Bewegung und Mobil-Gefühl
+  (`emil-design-eng`, `animate`, `mobile-native`, `apple-design`, `gestures`, `review-animations` u. a.), `web-design-guidelines` als Review.
+- Vorbilder: `.claude/design-references/awesome-design-md/` (DESIGN.md echter Marken, z. B. apple, airbnb, notion) und Mobbin (mobbin.com, iOS-Apps; nur im Browser mit Login).
+- Bausteine: shadcn/ui als Basis; **antd-mobile** ergänzt mobile Muster, die shadcn nicht hat (z. B. `SwipeAction`). Farben von antd-mobile über seine CSS-Variablen an unsere Tokens binden.
+
 ## So wenig Code wie möglich (ponytail)
 
 Regeln übernommen aus [ponytail](https://github.com/DietrichGebert/ponytail), MIT License, Copyright (c) 2026 DietrichGebert.
