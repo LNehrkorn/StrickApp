@@ -1,3 +1,5 @@
+// shortcut: R2 ist im Cloudflare-Konto noch nicht aktiviert; bis dahin bleiben PDFs nur auf dem Gerät.
+// Danach "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs(-dev)" }] ergänzen.
 // Eigener Worker, eigene Datenbank: nichts davon teilt sich etwas mit der Pokekiste.
 // Die D1-Datenbanken legt `wrangler deploy` beim ersten Mal selbst an (automatisches Provisioning).
 {
@@ -12,14 +14,12 @@
   },
   "routes": [{ "pattern": "stricken.pokekiste.app", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "strickapp", "migrations_dir": "drizzle" }],
-  "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs" }],
   "observability": { "enabled": true },
   "env": {
     "dev": {
       "name": "strickapp-dev",
       "routes": [{ "pattern": "stricken-dev.pokekiste.app", "custom_domain": true }],
-      "d1_databases": [{ "binding": "DB", "database_name": "strickapp-dev", "migrations_dir": "drizzle" }],
-      "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs-dev" }]
+      "d1_databases": [{ "binding": "DB", "database_name": "strickapp-dev", "migrations_dir": "drizzle" }]
     }
   }
 }
