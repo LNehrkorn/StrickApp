@@ -1,9 +1,8 @@
 import type { Chapter, Todo } from '@strickapp/shared/project'
 import { CircleCheck, Pencil, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Stitches } from '@/components/stitches'
 import { Button } from '@/components/ui/button'
-import { isChapterDone, rowsLabel, todosOf } from '../utils/progress'
+import { isChapterDone, isSectionDone, rowsLabel, todosOf } from '../utils/progress'
 
 type Props = {
   chapter: Chapter
@@ -35,16 +34,24 @@ export function ChapterCard({
       className={`group seam rounded-[1.75rem] border bg-card p-5 shadow-[0_8px_24px_-12px] shadow-primary/30 ${current ? 'border-highlight ring-4 ring-highlight/20' : ''}`}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className={`text-xl font-bold text-balance ${done ? 'text-muted-foreground' : ''}`}>
+            {chapter.title}
+          </h2>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {done
+              ? 'fertig'
+              : todos.length > 0 && `${todos.filter((t) => t.done).length} von ${needed} ToDos`}
+            {(done || todos.length > 0) && ' · '}
+            {rowsLabel(chapter.rows)}
+          </p>
+        </div>
         {done && <CircleCheck className="size-6 shrink-0 text-primary" aria-label="Fertig" />}
-        <h2
-          className={`min-w-0 flex-1 text-xl font-bold text-balance ${done ? 'text-muted-foreground' : ''}`}
-        >
-          {chapter.title}
-        </h2>
-        <span className="text-sm text-muted-foreground tabular-nums">
-          {todos.length > 0 && `${todos.filter((t) => t.done).length}/${needed} · `}
-          {rowsLabel(chapter.rows)}
-        </span>
+        {current && (
+          <span className="rounded-full bg-highlight-soft px-3 py-1 text-sm font-bold text-highlight-foreground">
+            Aktuell
+          </span>
+        )}
         {editing && (
           <Button
             variant="ghost"
@@ -59,21 +66,19 @@ export function ChapterCard({
           </Button>
         )}
       </summary>
-      {current && todos.length > 0 && (
-        <div className="mt-2 grid gap-2.5">
-          <span className="justify-self-start rounded-full bg-highlight-soft px-3 py-1 text-sm font-bold text-highlight-foreground">
-            Aktuelles Kapitel
-          </span>
-          <Stitches done={todos.filter((t) => t.done).length} total={needed} count={18} />
-        </div>
-      )}
       <div className="mt-3 grid gap-4">
         {todos.length === 0 && !editing && <p className="text-sm text-muted-foreground">Noch keine ToDos.</p>}
         {chapter.sections.map((section) => (
           <section key={section.id} className="grid gap-2">
             {section.title && (
               <div className="flex items-center gap-2">
-                <h3 className="flex-1 font-medium">{section.title}</h3>
+                {isSectionDone(section) && (
+                  <CircleCheck className="size-5 shrink-0 text-primary" aria-label="Abschnitt fertig" />
+                )}
+                <h3 className="flex-1 font-bold">{section.title}</h3>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {section.todos.filter((t) => t.done).length}/{section.todos.length}
+                </span>
                 {editing && (
                   <Button
                     variant="ghost"

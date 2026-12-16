@@ -1,6 +1,14 @@
-import type { Chapter, Project } from '@strickapp/shared/project'
+import type { Chapter, Project, Section } from '@strickapp/shared/project'
 import { expect, test } from 'vitest'
-import { count, counterLabel, currentChapter, isChapterDone, toggle } from './progress'
+import {
+  count,
+  counterLabel,
+  currentChapter,
+  isChapterDone,
+  isSectionDone,
+  projectProgress,
+  toggle,
+} from './progress'
 
 const project = (): Project => ({
   id: 'p',
@@ -87,4 +95,18 @@ test('Zähler-Anzeige', () => {
   const c = { value: 2, step: 1, unit: 'Reihen', target: 12, countsRows: true }
   expect(counterLabel(c)).toBe('2/12 Reihen')
   expect(counterLabel({ ...c, target: undefined })).toBe('2 Reihen')
+})
+
+const firstSection = (p: Project) => p.chapters[0]?.sections[0] as Section
+
+test('Gesamtfortschritt und fertige Abschnitte', () => {
+  let p = project()
+  expect(projectProgress(p)).toBe(0)
+  expect(isSectionDone(firstSection(p))).toBe(false)
+  p = toggle(p, 'anschlag').project
+  // Ferse braucht 2 ToDos, Schuhschaft nur 1 (doneAfter): 1 von 3
+  expect(projectProgress(p)).toBe(33)
+  for (let i = 0; i < 3; i++) p = count(p, 'reihen', 1).project
+  expect(isSectionDone(firstSection(p))).toBe(true)
+  expect(projectProgress({ ...p, chapters: [] })).toBe(0)
 })

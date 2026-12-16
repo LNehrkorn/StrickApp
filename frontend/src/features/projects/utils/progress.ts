@@ -1,11 +1,27 @@
-import type { Chapter, Counter, Project, Todo } from '@strickapp/shared/project'
+import type { Chapter, Counter, Project, Section, Todo } from '@strickapp/shared/project'
 
 export const todosOf = (chapter: Chapter) => chapter.sections.flatMap((s) => s.todos)
 
-export function isChapterDone(chapter: Chapter) {
+// Wie viele ToDos ein Kapitel braucht und wie viele davon (höchstens) erledigt sind.
+function chapterCount(chapter: Chapter) {
   const todos = todosOf(chapter)
   const needed = Math.min(chapter.doneAfter ?? todos.length, todos.length)
-  return needed > 0 && todos.filter((t) => t.done).length >= needed
+  return { needed, done: Math.min(todos.filter((t) => t.done).length, needed) }
+}
+
+export function isChapterDone(chapter: Chapter) {
+  const { needed, done } = chapterCount(chapter)
+  return needed > 0 && done >= needed
+}
+
+export const isSectionDone = (section: Section) =>
+  section.todos.length > 0 && section.todos.every((t) => t.done)
+
+// Gesamtfortschritt in Prozent: erledigte ToDos, die ein Kapitel zum Fertigwerden braucht.
+export function projectProgress(project: Project) {
+  const counts = project.chapters.map(chapterCount)
+  const needed = counts.reduce((sum, c) => sum + c.needed, 0)
+  return needed ? Math.round((counts.reduce((sum, c) => sum + c.done, 0) / needed) * 100) : 0
 }
 
 export const currentChapter = (project: Project) => project.chapters.find((c) => !isChapterDone(c))

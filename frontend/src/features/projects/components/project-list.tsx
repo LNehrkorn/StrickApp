@@ -1,17 +1,25 @@
 import type { Project } from '@strickapp/shared/project'
+import { SwipeAction } from 'antd-mobile'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, CircleCheck, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { Stitches } from '@/components/stitches'
 import { Button } from '@/components/ui/button'
 import { YarnIcon } from '@/components/yarn-icon'
-import { db, newId } from '@/lib/db'
-import { currentChapter, isChapterDone, rowsLabel } from '../utils/progress'
+import { db, newId, update } from '@/lib/db'
+import { currentChapter, projectProgress, rowsLabel } from '../utils/progress'
 import { TitleForm } from './forms'
 
 export function ProjectList() {
-  const projects = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
+  const projects = useLiveQuery(() =>
+    db.projects
+      .orderBy('updatedAt')
+      .reverse()
+      .filter((p) => !p.deleted)
+      .toArray(),
+  )
   const [creating, setCreating] = useState(false)
   const navigate = useNavigate()
 
@@ -51,6 +59,16 @@ export function ProjectList() {
   )
 }
 
+// Nur markieren, damit das Löschen auf die anderen Geräte synchronisiert wird.
+function remove(project: Project) {
+  update(project, (p) => {
+    p.deleted = true
+  })
+  toast(`„${project.title}“ gelöscht`, {
+    action: { label: 'Rückgängig', onClick: () => update(project, () => {}) },
+  })
+}
+
 function Group({ title, projects }: { title: string; projects: Project[] }) {
   if (projects.length === 0) return null
   return (
@@ -59,7 +77,11 @@ function Group({ title, projects }: { title: string; projects: Project[] }) {
       <ul className="seam divide-y overflow-hidden rounded-[1.75rem] border bg-card shadow-[0_8px_24px_-12px] shadow-primary/30">
         {projects.map((p) => (
           <li key={p.id}>
-            <ProjectRow project={p} />
+            <SwipeAction
+              rightActions={[{ key: 'delete', text: 'Löschen', color: 'danger', onClick: () => remove(p) }]}
+            >
+              <ProjectRow project={p} />
+            </SwipeAction>
           </li>
         ))}
       </ul>
@@ -69,7 +91,6 @@ function Group({ title, projects }: { title: string; projects: Project[] }) {
 
 function ProjectRow({ project: p }: { project: Project }) {
   const current = currentChapter(p)
-  const done = p.chapters.filter(isChapterDone).length
   return (
     <Link
       to={`/p/${p.id}`}
@@ -83,12 +104,12 @@ function ProjectRow({ project: p }: { project: Project }) {
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="truncate text-lg font-bold text-foreground">{p.title}</span>
         <span className="truncate text-sm text-muted-foreground tabular-nums">
-          {current ? `${current.title} · ` : ''}
-          {done}/{p.chapters.length} Kapitel · {rowsLabel(p.rows)}
+          {current ? `${projectProgress(p)} % · ${current.title} · ` : `${p.chapters.length} Kapitel · `}
+          {rowsLabel(p.rows)}
         </span>
         {current && (
           <span className="mt-1.5 overflow-hidden">
-            <Stitches done={done} total={p.chapters.length} />
+            <Stitches done={projectProgress(p)} total={100} />
           </span>
         )}
       </span>

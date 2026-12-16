@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test } from 'vitest'
 import { db } from '@/lib/db'
 import { ProjectView } from './project-view'
@@ -37,7 +38,7 @@ beforeEach(async () => {
 })
 
 test('Plus zählt hoch, bis das Kapitel fertig ist', async () => {
-  render(<ProjectView id="p" />)
+  render(<ProjectView id="p" />, { wrapper: MemoryRouter })
   const plus = await screen.findByRole('button', { name: 'Plus 1 Reihen' })
   fireEvent.click(plus)
   expect(await screen.findByText('1/3 Reihen')).toBeInTheDocument()
@@ -45,11 +46,12 @@ test('Plus zählt hoch, bis das Kapitel fertig ist', async () => {
   await screen.findByText('2/3 Reihen')
   fireEvent.click(plus)
   expect(await screen.findByLabelText('Fertig')).toBeInTheDocument()
-  expect(screen.getByText(/1\/1 Kapitel · 3 Reihen gesamt/)).toBeInTheDocument()
+  expect(screen.getByText('100 %')).toBeInTheDocument()
+  expect(screen.getByText(/Kapitel 1 von 1 · 3 Reihen gesamt/)).toBeInTheDocument()
   expect(screen.getByText('Farbe A')).toBeInTheDocument()
 })
 
 test('unbekanntes Projekt', async () => {
-  render(<ProjectView id="gibt-es-nicht" />)
+  render(<ProjectView id="gibt-es-nicht" />, { wrapper: MemoryRouter })
   expect(await screen.findByText(/gibt es nicht/)).toBeInTheDocument()
 })

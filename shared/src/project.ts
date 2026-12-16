@@ -42,6 +42,8 @@ export const projectSchema = z.object({
   updatedAt: z.number().int(),
   rows: count,
   chapters: z.array(chapterSchema),
+  // Gelöschte Projekte bleiben als Markierung, damit das Löschen auf alle Geräte synchronisiert wird.
+  deleted: z.boolean().optional(),
 })
 
 export type Counter = z.infer<typeof counterSchema>

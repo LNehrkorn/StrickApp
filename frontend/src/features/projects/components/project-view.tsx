@@ -1,16 +1,18 @@
 import type { Project } from '@strickapp/shared/project'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Pencil, Plus } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useWebHaptics } from 'web-haptics/react'
 import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { db, newId, update } from '@/lib/db'
-import { type Change, count, currentChapter, isChapterDone, rowsLabel, toggle } from '../utils/progress'
+import { type Change, count, currentChapter, toggle } from '../utils/progress'
 import { ChapterCard } from './chapter-card'
 import { ChapterForm, TitleForm, TodoForm } from './forms'
+import { ProgressBar } from './progress-bar'
 import { TodoItem } from './todo-item'
 
 type Editing =
@@ -23,13 +25,13 @@ export function ProjectView({ id }: { id: string }) {
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Editing>()
   const { trigger } = useWebHaptics()
+  const navigate = useNavigate()
   useWakeLock(!editing)
 
   if (project === undefined) return null
-  if (project === null) return <p className="p-8">Dieses Projekt gibt es nicht (mehr).</p>
+  if (project === null || project.deleted) return <p className="p-8">Dieses Projekt gibt es nicht (mehr).</p>
 
   const current = currentChapter(project)
-  const doneChapters = project.chapters.filter(isChapterDone).length
 
   const apply = ({ project: next, finished, next: upcoming }: Change) => {
     db.projects.put(next)
@@ -42,7 +44,7 @@ export function ProjectView({ id }: { id: string }) {
 
   const removeWithUndo = (label: string, mutate: (p: Project) => void) => {
     update(project, mutate)
-    toast(`${label} gelöscht`, { action: { label: 'Rückgängig', onClick: () => db.projects.put(project) } })
+    toast(`${label} gelöscht`, { action: { label: 'Rückgängig', onClick: () => update(project, () => {}) } })
   }
 
   const chapterOf = (p: Project, chapterId: string) => p.chapters.find((c) => c.id === chapterId)
@@ -56,15 +58,13 @@ export function ProjectView({ id }: { id: string }) {
 
   return (
     <main className="mx-auto grid max-w-3xl gap-4 p-4 pb-24 sm:p-8">
+      <ProgressBar project={project} />
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight text-balance">
             {project.title}
           </h1>
           <YarnLine />
-          <p className="text-muted-foreground tabular-nums">
-            {doneChapters}/{project.chapters.length} Kapitel · {rowsLabel(project.rows)} gesamt
-          </p>
         </div>
         <Button variant={editing ? 'default' : 'outline'} onClick={() => setEditing(!editing)}>
           {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
@@ -103,9 +103,24 @@ export function ProjectView({ id }: { id: string }) {
       ))}
 
       {editing && (
-        <Button variant="outline" size="lg" onClick={() => setForm({ kind: 'chapter' })}>
-          <Plus aria-hidden /> Kapitel hinzufügen
-        </Button>
+        <>
+          <Button variant="outline" size="lg" onClick={() => setForm({ kind: 'chapter' })}>
+            <Plus aria-hidden /> Kapitel hinzufügen
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="mt-4 border-destructive text-destructive"
+            onClick={() => {
+              removeWithUndo(`„${project.title}“`, (p) => {
+                p.deleted = true
+              })
+              navigate('/')
+            }}
+          >
+            <Trash2 aria-hidden /> Projekt löschen
+          </Button>
+        </>
       )}
 
       {form?.kind === 'chapter' && (
