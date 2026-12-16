@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type Item, type Line, toLines } from './utils/lines'
 import { findSizeLists } from './utils/sizes'
 import { guessTitle, suggest, textLines } from './utils/suggest'
-import { chooseVariants, findVariants } from './utils/variants'
+import { arrangeVariants } from './utils/variants'
 
 // Selbst ausgedachte Test-PDFs in verschiedenen Schreibweisen, erzeugt mit fixtures/make.py.
 const pdfs = import.meta.glob<string>('./fixtures/*.pdf', {
@@ -28,16 +28,10 @@ async function importPdf(name: string, sizeIndex: number) {
   const lines = textLines(all)
   const sizes = findSizeLists(lines.map((l) => l.text))
   const count = sizes[0]?.sizes.length ?? 0
-  const chapters = suggest(
-    chooseVariants(
-      lines,
-      findVariants(lines).map((v) => v.labels[0]),
-    ),
-    {
-      count,
-      index: sizeIndex,
-    },
-  )
+  const chapters = suggest(arrangeVariants(lines), {
+    count,
+    index: sizeIndex,
+  })
   return {
     title: guessTitle(all),
     sizes,

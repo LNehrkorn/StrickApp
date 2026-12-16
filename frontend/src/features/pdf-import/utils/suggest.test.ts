@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Line } from './lines'
 import { guessTitle, suggest, textLines } from './suggest'
-import { chooseVariants, findVariants } from './variants'
+import { arrangeVariants } from './variants'
 
 // Eine erfundene Mini-Anleitung: je Zeile [Text, Seite, x, y, Schriftgröße].
 const raw: [string, number, number, number, number][] = [
@@ -28,28 +28,28 @@ const lines: Line[] = raw.map(([text, page, x, y, size]) => ({ text, page, x, y,
 describe('Vorschlag aus der PDF', () => {
   const clean = textLines(lines)
 
-  it('findet Titel und Spaltenwahl', () => {
+  it('findet den Titel', () => {
     expect(guessTitle(lines)).toBe('Mein Kleiner Schal')
-    expect(findVariants(clean)).toEqual([{ labels: ['Teil links', 'Teil rechts'] }])
   })
 
   it('macht aus der Anleitung Kapitel, ToDos, Zähler und Kontrollpunkte', () => {
-    const chapters = suggest(chooseVariants(clean, ['Teil links']), { count: 3, index: 1 })
+    const chapters = suggest(arrangeVariants(clean), { count: 3, index: 1 })
     expect(chapters.map((c) => [c.title, c.selected])).toEqual([
       ['Infos', false],
       ['Anleitung', false],
       ['Rand', true],
     ])
-    const todos = chapters[2].sections[0].todos
-    expect(todos.map((t) => [t.text, t.counter?.target])).toEqual([
+    const [main, left, right] = chapters[2].sections
+    expect(main.todos.map((t) => [t.text, t.counter?.target])).toEqual([
       ['Schlage 22 M an.', undefined],
       ['Stricke Reihe 1 und 2 insgesamt 3 Mal.', 6],
       ['Kontrolle: Es sollten nun 6 Reihen gestrickt sein.', undefined],
-      ['Reihen stricken', 1],
     ])
-    expect(todos[1].note).toBe(
+    expect(main.todos[1].note).toBe(
       'Stricke glatt rechts wie folgt\nReihe 1 (Hin-R): Alle M re.\nReihe 2 (Rück-R): Alle M li.',
     )
-    expect(todos[3].note).toBe('Reihe 1 (Hin-R): Zun, 2 re.')
+    // Spalten werden Unterkapitel, links zuerst.
+    expect([left.title, left.todos[0].note]).toEqual(['Teil links', 'Reihe 1 (Hin-R): Zun, 2 re.'])
+    expect([right.title, right.todos[0].note]).toEqual(['Teil rechts', 'Reihe 1 (Hin-R): 2 re, Zun.'])
   })
 })

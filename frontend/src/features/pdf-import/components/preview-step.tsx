@@ -77,11 +77,12 @@ export function PreviewStep({ title, subtitle, chapters, onChange, onBack, onSav
                   c.selected = !c.selected
                 })
               }
-              onRemove={(todoId) =>
+              onRemove={(todoId) => {
                 change(chapter.id, (c) => {
                   for (const s of c.sections) s.todos = s.todos.filter((t) => t.id !== todoId)
                 })
-              }
+                toast('ToDo entfernt', { action: { label: 'Rückgängig', onClick: () => onChange(chapters) } })
+              }}
             />
           ))}
         </div>

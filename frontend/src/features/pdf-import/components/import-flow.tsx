@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { db, newId } from '@/lib/db'
 import { uploadPending } from '../api/upload'
 import { type DraftChapter, suggest, textLines } from '../utils/suggest'
-import { chooseVariants, findVariants } from '../utils/variants'
+import { arrangeVariants } from '../utils/variants'
 import { type Picked, PickStep } from './pick-step'
 import { PreviewStep } from './preview-step'
 import { type Setup, SetupStep } from './setup-step'
 
-// PDF wählen → Größe und Variante wählen → Vorschlag korrigieren → Projekt anlegen.
+// PDF wählen → Größe wählen → Vorschlag korrigieren → Projekt anlegen.
 export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) {
   const [picked, setPicked] = useState<Picked>()
   const [setup, setSetup] = useState<Setup>()
@@ -20,10 +20,9 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
       <SetupStep
         lines={picked.lines}
         fileName={picked.file.name}
-        variants={findVariants(picked.lines)}
         onNext={(s) => {
           setSetup(s)
-          setChapters(suggest(chooseVariants(picked.lines, s.variants), s.size))
+          setChapters(suggest(arrangeVariants(picked.lines), s.size))
         }}
       />
     )
@@ -50,9 +49,7 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
   return (
     <PreviewStep
       title={setup.title}
-      subtitle={[setup.sizeLabel && `Größe ${setup.sizeLabel}`, ...setup.variants]
-        .filter(Boolean)
-        .join(' · ')}
+      subtitle={[setup.sizeLabel && `Größe ${setup.sizeLabel}`].filter(Boolean).join(' · ')}
       chapters={chapters}
       onChange={setChapters}
       onBack={() => setSetup(undefined)}

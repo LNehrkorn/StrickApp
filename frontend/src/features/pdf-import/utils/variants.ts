@@ -1,7 +1,7 @@
 import type { Line } from './lines'
 
-// Zwei Spalten mit Überschriften auf gleicher Höhe, z. B. „Linker Fuß:“ und „Rechter Fuß:“.
-export type Variant = { labels: string[] }
+// Zwei Spalten mit Überschriften auf gleicher Höhe, z. B. „Linker Fuß:“ und „Rechter Fuß:“,
+// werden Unterkapitel: erst die linke Spalte, dann die rechte, danach geht der Text ohne Unterkapitel weiter.
 
 const label = (line: Line) => line.text.replace(/:$/, '').trim()
 const isCandidate = (line: Line) =>
@@ -26,52 +26,41 @@ function headerPairs(lines: Line[]) {
   return pairs
 }
 
-// Ordnet jede Zeile unter einer Spaltenüberschrift ihrer Variante zu.
-function tag(lines: Line[]) {
-  const variantOf = new Map<number, string>()
-  const headers = new Set<number>()
-  const groups = new Map<string, Variant>()
-  for (const pair of headerPairs(lines)) {
-    const labels = pair.map((i) => label(lines[i]))
-    groups.set([...labels].sort().join('|'), { labels: labels.sort((a, b) => a.localeCompare(b)) })
-    for (const h of pair) {
-      headers.add(h)
-      // Die Spalte endet beim Seitenwechsel, bei einem Sprung nach oben oder einer Leerzeile.
-      for (let i = h + 1, prev = lines[h]; i < lines.length; prev = lines[i++]) {
-        const line = lines[i]
-        const gap = prev.y - line.y
-        if (line.page !== prev.page || gap <= 0 || (i > h + 1 && gap > 1.8 * line.size)) break
-        if (Math.abs(line.x - lines[h].x) > 100 && line.x < lines[h].x) break
-        variantOf.set(i, label(lines[h]))
-      }
-    }
+// Die Zeilen einer Spalte: bis zum Seitenwechsel, einem Sprung nach oben, einer Leerzeile oder Text links davon.
+function column(lines: Line[], h: number) {
+  const out: number[] = []
+  for (let i = h + 1, prev = lines[h]; i < lines.length; prev = lines[i++]) {
+    const line = lines[i]
+    const gap = prev.y - line.y
+    if (line.page !== prev.page || gap <= 0 || (i > h + 1 && gap > 1.8 * line.size)) break
+    if (line.x < lines[h].x - 100) break
+    out.push(i)
   }
-  return { variantOf, headers, variants: [...groups.values()] }
+  return out
 }
 
-export const findVariants = (lines: Line[]) => tag(lines).variants
+// Ein Unterkapitel-Wechsel; leerer Titel = weiter ohne Unterkapitel.
+const marker = (at: Line, text: string): Line => ({ ...at, text, section: true })
 
-// Behält nur die gewählten Spalten; die Spaltenüberschriften selbst fallen weg.
 // Spalten stehen in der PDF oft erst am Seitenende, deshalb rücken sie an ihre Stelle auf der Seite.
-export function chooseVariants(lines: Line[], chosen: string[]) {
-  const { variantOf, headers } = tag(lines)
-  const out: Line[] = []
-  let column: Line[] = []
-  const place = () => {
-    const top = column[0]
-    if (!top) return
-    const at = out.findIndex((l) => l.page === top.page && l.y < top.y)
-    out.splice(at < 0 ? out.length : at, 0, ...column)
-    column = []
-  }
-  lines.forEach((line, i) => {
-    const v = variantOf.get(i)
-    if (headers.has(i)) place()
-    else if (v === undefined) {
-      place()
-      out.push(line)
-    } else if (v !== undefined && chosen.includes(v)) column.push(line)
+export function arrangeVariants(lines: Line[]) {
+  const moved = new Set<number>()
+  const groups = headerPairs(lines).map((pair) => {
+    const [left, right] = pair.sort((a, b) => lines[a].x - lines[b].x)
+    const group = [left, right].flatMap((h) => {
+      const rows = column(lines, h)
+      for (const i of [h, ...rows]) moved.add(i)
+      return [marker(lines[h], label(lines[h])), ...rows.map((i) => lines[i])]
+    })
+    return [...group, marker(lines[left], '')]
   })
-  place()
+  const out = lines.filter((_, i) => !moved.has(i))
+  for (const group of groups) {
+    const top = group[0]
+    const at = out.findIndex(
+      (l) => !group.includes(l) && !l.section && ((l.page === top.page && l.y < top.y) || l.page > top.page),
+    )
+    out.splice(at < 0 ? out.length : at, 0, ...group)
+  }
   return out
 }

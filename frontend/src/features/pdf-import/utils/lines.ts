@@ -2,7 +2,8 @@
 export type Item = { str: string; transform: number[]; width: number; height: number; hasEOL: boolean }
 
 // Eine Textzeile der PDF mit Position (PDF-Punkte, y von unten) und Schriftgröße.
-export type Line = { text: string; page: number; x: number; y: number; size: number }
+// `section` markiert einen Unterkapitel-Wechsel (siehe variants.ts).
+export type Line = { text: string; page: number; x: number; y: number; size: number; section?: boolean }
 
 const clean = (line: Line) => ({ ...line, text: line.text.replace(/\s+/g, ' ').trim() })
 

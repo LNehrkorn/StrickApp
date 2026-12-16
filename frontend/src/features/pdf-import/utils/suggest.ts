@@ -109,11 +109,13 @@ function blocks(lines: Line[], body: number): Block[] {
   const out: Block[] = []
   let prev: Line | undefined
   for (const line of lines) {
-    const kind = isHeading(line, body)
-      ? 'heading'
-      : line.size > body && line.text.length <= 40 && !/[.:!?]$/.test(line.text)
-        ? 'section'
-        : 'text'
+    const kind = line.section
+      ? 'section'
+      : isHeading(line, body)
+        ? 'heading'
+        : line.size > body && line.text.length <= 40 && !/[.:!?]$/.test(line.text)
+          ? 'section'
+          : 'text'
     const last = out.at(-1)
     const joins =
       kind === 'text' &&
@@ -145,6 +147,7 @@ function todosOf(paragraphs: string[]) {
   }
   for (const paragraph of paragraphs) {
     const text = paragraph.replace(/\s*\n\s*/g, ' ')
+    if (!text) continue
     if (isRow(text)) {
       rows.push(text)
       continue
@@ -189,6 +192,32 @@ export function textLines(lines: Line[]) {
 }
 
 // Erwartet `textLines`, schon auf die gewählten Spalten reduziert.
+type Part = { title: string; texts: string[] }
+
+// Was vor und nach zwei Spalten steht, gilt für beide: die Einleitung („… wie folgt:“)
+// und die Wiederholung danach („Stricke Reihe 1-4 zwei Mal“).
+function shareWithColumns(parts: Part[]) {
+  parts.forEach((left, i) => {
+    const [right, after] = [parts[i + 1], parts[i + 2]]
+    const before = parts[i - 1]
+    if (!left.title || !right?.title || after?.title !== '' || !before) return
+    const last = before.texts.at(-1)?.replace(/\s*\n\s*/g, ' ')
+    const intro = last && sentences(last).at(-1)
+    if (last && intro?.endsWith(':')) {
+      before.texts[before.texts.length - 1] = last.slice(0, -intro.length).trim()
+      left.texts.unshift(intro)
+      right.texts.unshift(intro)
+    }
+    const first = after.texts[0]?.replace(/\s*\n\s*/g, ' ')
+    const repeat = first && sentences(first)[0]
+    if (repeat && repeatRows(repeat)) {
+      after.texts[0] = first.slice(repeat.length).trim()
+      left.texts.push(repeat)
+      right.texts.push(repeat)
+    }
+  })
+}
+
 export function suggest(all: Line[], size?: Size): DraftChapter[] {
   const body = bodySize(all)
   // Titel auf Seite 1 sind keine Kapitel: alles, was größer ist als die Überschriften dahinter
@@ -205,14 +234,12 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
     (l) => l.size === partSize && isHeading(l, body) && instructions.test(l.text),
   )
 
-  const chapters: (DraftChapter & { paragraphs: Map<string, string[]> })[] = []
+  const chapters: (DraftChapter & { parts: Part[] })[] = []
   let inInstructions = !hasInstructions
-  let section = ''
   for (const block of blocks(lines, body)) {
     if (block.kind === 'heading') {
       const isPart = block.size === partSize
       if (isPart) inInstructions = !hasInstructions || instructions.test(block.text)
-      section = ''
       chapters.push({
         id: newId(),
         title: titleCase(block.text).slice(0, 120),
@@ -220,23 +247,22 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
         sections: [],
         selected: inInstructions && (!isPart || !hasInstructions),
         text: '',
-        paragraphs: new Map([['', []]]),
+        parts: [{ title: '', texts: [] }],
       })
       continue
     }
     const chapter = chapters.at(-1)
     if (!chapter) continue
-    if (block.kind === 'section') {
-      section = block.text
-      chapter.paragraphs.set(section, [])
-    } else chapter.paragraphs.get(section)?.push(resolve(block.text))
+    if (block.kind === 'section') chapter.parts.push({ title: block.text, texts: [] })
+    else chapter.parts.at(-1)?.texts.push(resolve(block.text))
   }
 
-  return chapters.map(({ paragraphs, ...chapter }) => ({
+  for (const c of chapters) shareWithColumns(c.parts)
+  return chapters.map(({ parts, ...chapter }) => ({
     ...chapter,
-    text: [...paragraphs].flatMap(([title, texts]) => (title ? [title, ...texts] : texts)).join('\n\n'),
-    sections: [...paragraphs]
-      .map(([title, texts]) => ({ id: newId(), title: title.slice(0, 120), todos: todosOf(texts) }))
-      .filter((s) => s.todos.length || !s.title),
+    text: parts.flatMap(({ title, texts }) => (title ? [title, ...texts] : texts)).join('\n\n'),
+    sections: parts
+      .map(({ title, texts }) => ({ id: newId(), title: title.slice(0, 120), todos: todosOf(texts) }))
+      .filter((s, i) => s.todos.length || i === 0),
   }))
 }
