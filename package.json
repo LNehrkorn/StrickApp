@@ -17,5 +17,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11"
+  },
+  "overrides": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
