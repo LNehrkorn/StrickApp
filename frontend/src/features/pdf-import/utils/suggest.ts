@@ -3,7 +3,8 @@ import { newId } from '@/lib/db'
 import type { Line } from './lines'
 import { resolveSizes } from './sizes'
 
-export type DraftChapter = Chapter & { selected: boolean }
+// `text` ist der Anleitungstext des Kapitels, aus dem man selbst ToDos markieren kann.
+export type DraftChapter = Chapter & { selected: boolean; text: string }
 export type Size = { count: number; index: number }
 
 // Die häufigste Schriftgröße ist der Fließtext; kleinere Schrift sind Bildbeschriftungen und Tipps am Rand.
@@ -97,7 +98,7 @@ function todosOf(paragraphs: string[]) {
   const flushRows = () => {
     if (!rows.length) return
     const text = (intro ?? 'Reihen stricken').replace(/(\s+wie folgt)?:$/, '')
-    todos.push(todo(text, rows.join('\n'), (intro && explicitRows(intro)) ?? rows.length))
+    todos.push(todo(text, rows.join('\n'), (intro ? explicitRows(intro) : undefined) ?? rows.length))
     rows = []
     intro = undefined
   }
@@ -172,6 +173,7 @@ export function suggest(lines: Line[], size?: Size): DraftChapter[] {
         rows: 0,
         sections: [],
         selected: inInstructions && (!isPart || !hasInstructions),
+        text: '',
         paragraphs: new Map([['', []]]),
       })
       continue
@@ -186,6 +188,7 @@ export function suggest(lines: Line[], size?: Size): DraftChapter[] {
 
   return chapters.map(({ paragraphs, ...chapter }) => ({
     ...chapter,
+    text: [...paragraphs].flatMap(([title, texts]) => (title ? [title, ...texts] : texts)).join('\n\n'),
     sections: [...paragraphs]
       .map(([title, texts]) => ({ id: newId(), title: title.slice(0, 120), todos: todosOf(texts) }))
       .filter((s) => s.todos.length || !s.title),

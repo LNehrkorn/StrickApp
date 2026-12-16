@@ -47,7 +47,9 @@ describe('Vorschlag aus der PDF', () => {
       ['Kontrolle: Es sollten nun 6 Reihen gestrickt sein.', undefined],
       ['Reihen stricken', 1],
     ])
-    expect(todos[1].note).toBe('Stricke glatt rechts wie folgt\nReihe 1 (Hin-R): Alle M re.\nReihe 2 (Rück-R): Alle M li.')
+    expect(todos[1].note).toBe(
+      'Stricke glatt rechts wie folgt\nReihe 1 (Hin-R): Alle M re.\nReihe 2 (Rück-R): Alle M li.',
+    )
     expect(todos[3].note).toBe('Reihe 1 (Hin-R): Zun, 2 re.')
   })
 })

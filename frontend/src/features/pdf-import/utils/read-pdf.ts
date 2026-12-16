@@ -10,7 +10,7 @@ export async function readPdf(data: ArrayBuffer): Promise<Line[]> {
   const lines: Line[] = []
   for (let page = 1; page <= doc.numPages; page++) {
     const { items } = await (await doc.getPage(page)).getTextContent()
-    lines.push(...toLines(items.filter((i): i is Item => 'str' in i), page))
+    lines.push(...toLines(items.filter((i) => 'str' in i) as Item[], page))
   }
   return lines
 }

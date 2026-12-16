@@ -4,7 +4,8 @@ import type { Line } from './lines'
 export type Variant = { labels: string[] }
 
 const label = (line: Line) => line.text.replace(/:$/, '').trim()
-const isCandidate = (line: Line) => line.text.length <= 40 && /^[^:]+:?$/.test(line.text) && !/[.,!?]$/.test(line.text)
+const isCandidate = (line: Line) =>
+  line.text.length <= 40 && /^[^:]+:?$/.test(line.text) && !/[.,!?]$/.test(line.text)
 
 function headerPairs(lines: Line[]) {
   const pairs: [number, number][] = []
@@ -16,7 +17,9 @@ function headerPairs(lines: Line[]) {
         isCandidate(b) &&
         label(b) !== label(a) &&
         (a.text.endsWith(':') || b.text.endsWith(':')) &&
-        b.page === a.page && Math.abs(b.y - a.y) <= 3 && Math.abs(b.x - a.x) > 100,
+        b.page === a.page &&
+        Math.abs(b.y - a.y) <= 3 &&
+        Math.abs(b.x - a.x) > 100,
     )
     if (j >= 0) pairs.push([i, j])
   })
