@@ -35,7 +35,7 @@ export function ChapterCard({
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className={`text-xl font-bold text-balance ${done ? 'text-muted-foreground' : ''}`}>
+          <h2 className={`text-xl font-bold break-words text-balance ${done ? 'text-muted-foreground' : ''}`}>
             {chapter.title}
           </h2>
           <p className="text-sm text-muted-foreground tabular-nums">

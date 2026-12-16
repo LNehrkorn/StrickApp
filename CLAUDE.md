@@ -17,7 +17,7 @@ Werbefreie Strick-App (PWA) für iPhone und iPad. Plan: https://claude.ai/artifa
 `npm run dev` (+ `npm run dev:api` für die API) · `npm test` · `npm run check` (Biome) · `npm run format` · `npm run build`
 
 Deploy per GitHub Action: develop → stricken-dev.pokekiste.app, main → stricken.pokekiste.app (Secret `CLOUDFLARE_API_TOKEN`).
-Sync: Geräte mit demselben Sync-Code teilen ihre Projekte; pro Projekt gewinnt die neueste Änderung.
+Sync: Muss auf jedem Gerät ohne Eingabe klappen. Alle Geräte nutzen einen gemeinsamen Sync-Code (`SYNC_CODE` in `frontend/src/features/sync/sync.ts`), es gibt keinen Geräte-Knopf. Pro Projekt gewinnt die neueste Änderung; Löschen ist eine Markierung (`deleted`), damit es überall ankommt. Eigene Codes oder Login erst, wenn eine zweite Person die App nutzt.
 
 ## Regeln
 

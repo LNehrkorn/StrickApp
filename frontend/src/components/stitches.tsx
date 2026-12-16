@@ -2,10 +2,10 @@
 export function Stitches({ done, total, count = 16 }: { done: number; total: number; count?: number }) {
   const filled = total > 0 ? Math.round((done / total) * count) : 0
   return (
-    <span className="flex gap-[3px] overflow-hidden">
+    <span className="flex w-full max-w-72 gap-[3px]">
       {Array.from({ length: count }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: feste Reihe ohne Umsortieren
-        <svg key={i} viewBox="0 0 14 12" className="h-3 w-3.5 shrink-0" aria-hidden>
+        <svg key={i} viewBox="0 0 14 12" className="aspect-[7/6] min-w-0 flex-1" aria-hidden>
           <g
             fill={i < filled ? 'var(--primary)' : 'none'}
             stroke={i < filled ? 'var(--primary)' : 'var(--seam)'}
