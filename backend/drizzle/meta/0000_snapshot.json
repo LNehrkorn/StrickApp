@@ -1,29 +1,43 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "eeaea041-8c47-44fa-8f57-e23b7eb30578",
+  "id": "2b0ca45f-e031-4b7a-9785-5c257c334ac6",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "projects": {
       "name": "projects",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
+        "space": {
+          "name": "space",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "created_at": {
-          "name": "created_at",
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "synced_at": {
+          "name": "synced_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -31,7 +45,15 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "projects_space_id_pk": {
+          "columns": [
+            "space",
+            "id"
+          ],
+          "name": "projects_space_id_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     }

@@ -1,6 +1,8 @@
-// Eigener Worker, eigene Datenbank, eigener Bucket: nichts davon teilt sich etwas mit der Pokekiste.
+// Eigener Worker, eigene Datenbank: nichts davon teilt sich etwas mit der Pokekiste.
+// Die D1-Datenbanken legt `wrangler deploy` beim ersten Mal selbst an (automatisches Provisioning).
 {
   "name": "strickapp",
+  "account_id": "3eff4ed7c54a174af6d042c750ebee99",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
@@ -8,24 +10,14 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  // database_id und Bucket entstehen beim ersten Deploy (wrangler d1 create / r2 bucket create).
-  "d1_databases": [
-    { "binding": "DB", "database_name": "strickapp", "database_id": "local", "migrations_dir": "drizzle" }
-  ],
-  "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs" }],
+  "routes": [{ "pattern": "stricken.pokekiste.app", "custom_domain": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "strickapp", "migrations_dir": "drizzle" }],
   "observability": { "enabled": true },
   "env": {
     "dev": {
       "name": "strickapp-dev",
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "strickapp-dev",
-          "database_id": "local-dev",
-          "migrations_dir": "drizzle"
-        }
-      ],
-      "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs-dev" }]
+      "routes": [{ "pattern": "stricken-dev.pokekiste.app", "custom_domain": true }],
+      "d1_databases": [{ "binding": "DB", "database_name": "strickapp-dev", "migrations_dir": "drizzle" }]
     }
   }
 }

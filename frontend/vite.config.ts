@@ -3,7 +3,12 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+// Im Dev-Modus läuft die API daneben mit `npm run dev:api`.
+const api = { '/api': 'http://localhost:8787' }
+
 export default defineConfig({
+  server: { proxy: api },
+  preview: { proxy: api },
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
   plugins: [
     react(),

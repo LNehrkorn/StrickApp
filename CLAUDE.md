@@ -8,13 +8,16 @@ Werbefreie Strick-App (PWA) für iPhone und iPad. Plan: https://claude.ai/artifa
   `src/app` (Routen, Router), `src/components` (geteilte Bausteine, `ui/` = shadcn/ui),
   `src/features/<funktion>` (nur was zu dieser Funktion gehört), `src/lib`, `src/hooks`, `src/testing`.
   Features importieren **nicht** voneinander; zusammengesteckt wird in `src/app`. Keine Barrel-Dateien.
-- `backend/` – Cloudflare Worker mit Hono, D1 (Drizzle), R2 für PDFs. Je Funktion: routes → service → repository.
+- `backend/` – Cloudflare Worker mit Hono, D1 (Drizzle), R2 für PDFs (kommt mit dem PDF-Import). Je Funktion: routes → service → repository.
 - `shared/` – Zod-Schemas und Typen, die Frontend und Backend teilen.
 - Daten liegen zuerst auf dem Gerät (Dexie/IndexedDB) und werden mit dem Backend abgeglichen.
 
 ## Befehle
 
-`npm run dev` · `npm test` · `npm run check` (Biome) · `npm run format` · `npm run build`
+`npm run dev` (+ `npm run dev:api` für die API) · `npm test` · `npm run check` (Biome) · `npm run format` · `npm run build`
+
+Deploy per GitHub Action: develop → stricken-dev.pokekiste.app, main → stricken.pokekiste.app (Secret `CLOUDFLARE_API_TOKEN`).
+Sync: Geräte mit demselben Sync-Code teilen ihre Projekte; pro Projekt gewinnt die neueste Änderung.
 
 ## Regeln
 
