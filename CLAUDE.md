@@ -33,9 +33,9 @@ Sync: Muss auf jedem Gerät ohne Eingabe klappen. Alle Geräte nutzen einen geme
 
 ## Design (verbindlich)
 
-- **Erst Entwürfe, dann Code:** Jede sichtbare Änderung zuerst als Bild-Entwurf (iPhone, hell und dunkel) an Lukas, einbauen erst nach seiner Wahl.
+- **Erst Entwürfe, dann Code:** Jede sichtbare Änderung zuerst als Bild-Entwurf (iPhone, hell) an Lukas, einbauen erst nach seiner Wahl.
 - Quelle der Wahrheit ist `frontend/DESIGN.md` (Format: `.claude/design-references/design-md-spec.md`, prüfen mit `npx @google/design.md lint frontend/DESIGN.md`).
-  Stil: „Zuckerwatte“, vertraut, cozy, professionell; zartes Rosa, Beerenrosa für Aktionen, Gold fürs aktuelle Kapitel, Quicksand, Pillenformen, Dark Mode.
+  Stil: „Zuckerwatte“, vertraut, cozy, professionell; zartes Rosa, Beerenrosa für Aktionen, Gold fürs aktuelle Kapitel, Quicksand, Pillenformen. Kein Dark Mode, immer hell (Lukas).
 - Skills fürs Design immer nutzen (`.claude/skills/`): `impeccable` (vor jeder UI-Änderung `reference/craft-floor.md`),
   `ui-ux-pro-max` (Paletten, Schriften, UX-Regeln), Emil Kowalskis Skills für Bewegung und Mobil-Gefühl
   (`emil-design-eng`, `animate`, `mobile-native`, `apple-design`, `gestures`, `review-animations` u. a.), `web-design-guidelines` als Review.

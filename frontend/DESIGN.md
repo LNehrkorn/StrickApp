@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Stricken – Zuckerwatte
-description: Eine ruhige, vertraute Strick-App in zartem Rosa. Beerenrosa trägt jede Aktion, Gold markiert nur das aktuelle Kapitel. Runde Schrift (Quicksand), Pillenformen, weiche Schatten. Hell und dunkel folgen der iPhone-Einstellung.
+description: Eine ruhige, vertraute Strick-App in zartem Rosa. Beerenrosa trägt jede Aktion, Gold markiert nur das aktuelle Kapitel. Runde Schrift (Quicksand), Pillenformen, weiche Schatten. Immer hell, kein Dark Mode.
 colors:
   background: "#fdf3f5"
   surface: "#fffafb"
@@ -15,18 +15,6 @@ colors:
   gold-soft: "#f6ecd9"
   gold-text: "#7d5f26"
   danger: "#c0392b"
-  dark-background: "#1c1217"
-  dark-surface: "#271a21"
-  dark-surface-soft: "#33222b"
-  dark-foreground: "#f7e9ef"
-  dark-muted: "#c3a3b4"
-  dark-hairline: "#3d2a34"
-  dark-primary: "#f08cb0"
-  dark-on-primary: "#2a0f1c"
-  dark-gold: "#d9b878"
-  dark-gold-soft: "#3a2e1f"
-  dark-gold-text: "#e6c88c"
-  dark-danger: "#ff8a7a"
 typography:
   display:
     fontFamily: Quicksand
@@ -86,7 +74,7 @@ Vertraut wie eine iOS-App, cozy wie ein Wollkorb. Die App wird beim Stricken ben
 
 ## Colors
 
-Zartes Rosa als Fläche, Beerenrosa (`primary`) nur für Aktionen und Fortschritt. Gold kennzeichnet ausschließlich das aktuelle Kapitel. Text und Zweittext halten mindestens 4,5:1 Kontrast, auch im Dark Mode. Der Dark Mode ist ein warmes Pflaumen-Schwarz, kein Grau.
+Zartes Rosa als Fläche, Beerenrosa (`primary`) nur für Aktionen und Fortschritt. Gold kennzeichnet ausschließlich das aktuelle Kapitel. Text und Zweittext halten mindestens 4,5:1 Kontrast. Es gibt bewusst keinen Dark Mode: die App bleibt immer hell.
 
 ## Typography
 
