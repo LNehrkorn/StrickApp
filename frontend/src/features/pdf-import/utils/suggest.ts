@@ -14,51 +14,92 @@ export function bodySize(lines: Line[]) {
   return [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0
 }
 
+// Überschriften sind größer als der Fließtext, kurz und kein Satz.
 const isHeading = (line: Line, body: number) =>
-  line.size >= body * 1.2 && /\p{Lu}/u.test(line.text) && line.text === line.text.toUpperCase()
+  line.size >= body * 1.15 &&
+  line.text.length <= 60 &&
+  /\p{L}/u.test(line.text) &&
+  !/[.:!?,;]$/.test(line.text)
 
 const small = new Set(['und', 'oder', 'mit', 'der', 'die', 'das', 'für', 'von', 'zum', 'zur', 'im', 'am'])
+// Nur GROSS geschriebene Überschriften werden umgewandelt („WASCHEN UND FILZEN“ → „Waschen und Filzen“).
 export const titleCase = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[\p{L}]+/gu, (w, i) => (i > 0 && small.has(w) ? w : w[0].toUpperCase() + w.slice(1)))
+  text !== text.toUpperCase()
+    ? text
+    : text
+        .toLowerCase()
+        .replace(/[\p{L}]+/gu, (w, i) => (i > 0 && small.has(w) ? w : w[0].toUpperCase() + w.slice(1)))
 
-// Projektname: die größte Zeile der ersten Seite mit mindestens zwei Wörtern.
+// Projektname: die größte Zeile der ersten Seite (ein klein geschriebenes Logo zählt nicht).
 export function guessTitle(lines: Line[]) {
-  const first = lines.filter((l) => l.page === 1 && l.text.includes(' '))
+  const first = lines.filter((l) => l.page === 1 && /\p{Lu}/u.test(l.text))
   const top = first.sort((a, b) => b.size - a.size)[0]?.text
   return top ? titleCase(top).slice(0, 120) : ''
 }
 
-const isRow = (text: string) => /^Reihen?\s+\d+\s*\(/.test(text)
-const sentences = (text: string) =>
-  text.split(/(?<!\b(?:z\.\s?B|ca|bzw|inkl|ggf|evtl|d\.\s?h|bspw|usw|\d+)\.)(?<=[.!?])\s+(?=[\p{Lu}])/u)
+// Reihen und Runden, deutsch und englisch: „Reihe 1 (Hin-R):“, „R 2:“, „Runde 1:“, „Rnds 2-3:“, „Row 4 (RS):“.
+const rowWord = String.raw`(?:Reihen?|Runden?|R|Rnds?|Rows?|Rounds?)`
+const range = String.raw`(\d+)(?:\s*(?:-|–|und|and|bis|to)\s*(\d+))?`
+const rowStart = new RegExp(String.raw`^${rowWord}\s*${range}\s*(?:\([^)]*\))?\s*:`, 'i')
+const rowRef = new RegExp(String.raw`\b${rowWord}\s*${range}`, 'i')
+const isRow = (text: string) => rowStart.test(text)
+const countOf = (m: RegExpMatchArray) => Number(m[2] ?? m[1]) - Number(m[1]) + 1
+const rowsIn = (rows: string[]) =>
+  rows.reduce((n, r) => n + countOf(r.match(rowStart) as RegExpMatchArray), 0)
 
+const sentences = (text: string) =>
+  text.split(
+    /(?<!\b(?:z\.\s?B|ca|bzw|inkl|ggf|evtl|d\.\s?h|bspw|usw|approx|e\.g|i\.e|etc|\d+)\.)(?<=[.!?])\s+(?=[\p{Lu}])/u,
+  )
+
+// Kontrollpunkte: „Es sollten nun 28 M auf der Nadel liegen“, „You should now have 63 sts“.
 const isCheck = (s: string) =>
-  /\b(nun|jetzt|insgesamt)\b/i.test(s) &&
-  /\b(sollte|solltest|sollten|hast|haben|sind|liegen)\b/.test(s) &&
-  /\b(Maschen|M|Reihen)\b/.test(s)
+  (/\b(nun|jetzt|insgesamt)\b/i.test(s) &&
+    /\b(sollte|solltest|sollten|hast|haben|sind|liegen|verbleiben)\b/.test(s) &&
+    /\b(Maschen|M|Reihen|Runden)\b/.test(s)) ||
+  (/\b(should (now )?have|you (now )?have|now have|remain|there are now)\b/i.test(s) &&
+    /\b(sts|stitches|rows|rounds|rnds)\b/i.test(s))
 
 const numberWords = ['ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
-const toNumber = (w: string) => Number(w) || numberWords.indexOf(w.toLowerCase()) + 1
+const englishWords = ['once', 'twice', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+const toNumber = (w: string) =>
+  Number(w) || Math.max(numberWords.indexOf(w.toLowerCase()), englishWords.indexOf(w.toLowerCase())) + 1
+const timesWord = new RegExp(
+  String.raw`\b(?:(\d+|${[...numberWords, ...englishWords].join('|')})\s*(?:more\s+)?(?:Mal|mal|x|×|times)\b|(twice|once))`,
+  'i',
+)
 
-// „Stricke Reihe 1-4 insgesamt 3 Mal“ → 12 Reihen.
+// „Stricke Reihe 1-4 insgesamt 3 Mal“ → 12 Reihen; „noch 3 Mal“ / „3 more times“ zählt die erste Runde mit.
 function repeatRows(s: string) {
-  const times = s.match(new RegExp(String.raw`\b(\d+|${numberWords.join('|')})\s+Mal\b`, 'i'))
-  const rows = s.match(/Reihen?\s+(\d+)(?:\s*(?:-|–|bis|und)\s*(\d+))?/)
+  const times = s.match(timesWord)
+  const rows = s.match(rowRef)
   if (!times || !rows) return
-  return (Number(rows[2] ?? rows[1]) - Number(rows[1]) + 1) * toNumber(times[1])
+  const more = /\b(noch|more)\b/i.test(s) ? 1 : 0
+  return countOf(rows) * (toNumber(times[1] ?? times[2]) + more)
 }
 
-// „Stricke 12 Reihen glatt rechts“ → 12 Reihen.
-const explicitRows = (s: string) => Number(s.match(/^Stricke\s+(\d+)\s+Reihen\b/)?.[1]) || undefined
+// „Stricke 12 Reihen glatt rechts“, „Knit 30 rounds“ → 12 bzw. 30.
+const explicitRows = (s: string) =>
+  Number(
+    s.match(
+      /^(?:Stricke|Strick|Arbeite|Work|Knit|Purl|Continue)\b[^.]*?\b(\d+)\s+(?:Reihen|Runden|rows|rounds|rnds)\b/i,
+    )?.[1],
+  ) || undefined
 
 const todo = (text: string, note = '', rows?: number): Todo => ({
   id: newId(),
   text: text.slice(0, 500),
   note: note.slice(0, 2000),
   done: false,
-  ...(rows && { counter: { value: 0, step: 1, unit: 'Reihen', target: rows, countsRows: true } }),
+  ...(rows && {
+    counter: {
+      value: 0,
+      step: 1,
+      unit: /\b(Runden?|Rnds?|rounds?)\b/i.test(`${text} ${note}`) ? 'Runden' : 'Reihen',
+      target: rows,
+      countsRows: true,
+    },
+  }),
 })
 
 type Block = { kind: 'heading' | 'section' | 'text'; text: string; size: number }
@@ -97,8 +138,8 @@ function todosOf(paragraphs: string[]) {
   let current: Todo | undefined
   const flushRows = () => {
     if (!rows.length) return
-    const text = (intro ?? 'Reihen stricken').replace(/(\s+wie folgt)?:$/, '')
-    todos.push(todo(text, rows.join('\n'), (intro ? explicitRows(intro) : undefined) ?? rows.length))
+    const text = (intro ?? 'Reihen stricken').replace(/(\s+(wie folgt|as follows))?:$/i, '')
+    todos.push(todo(text, rows.join('\n'), (intro ? explicitRows(intro) : undefined) ?? rowsIn(rows)))
     rows = []
     intro = undefined
   }
@@ -148,24 +189,29 @@ export function textLines(lines: Line[]) {
 }
 
 // Erwartet `textLines`, schon auf die gewählten Spalten reduziert.
-export function suggest(lines: Line[], size?: Size): DraftChapter[] {
-  const body = bodySize(lines)
+export function suggest(all: Line[], size?: Size): DraftChapter[] {
+  const body = bodySize(all)
+  // Titel auf Seite 1 sind keine Kapitel: alles, was größer ist als die Überschriften dahinter
+  // (bei einer einseitigen Anleitung die größte Zeile).
+  const later = all.filter((l) => l.page > 1 && isHeading(l, body)).map((l) => l.size)
+  const cut = later.length ? Math.max(...later) + 1 : Math.max(...all.map((l) => l.size))
+  const lines = all.filter((l) => l.page > 1 || l.size < cut)
   const resolve = (t: string) => (size ? resolveSizes(t, size.count, size.index) : t)
-  const headingSizes = [...new Set(lines.filter((l) => l.page > 1 && isHeading(l, body)).map((l) => l.size))]
+  const headingSizes = [...new Set(lines.filter((l) => isHeading(l, body)).map((l) => l.size))]
   const partSize = headingSizes.length > 1 ? Math.max(...headingSizes) : Number.POSITIVE_INFINITY
   // Gibt es einen Teil „Anleitung“, sind nur dessen Kapitel vorausgewählt.
-  const hasInstructions = lines.some((l) => l.size === partSize && /anleitung/i.test(l.text) && l.page > 1)
+  const instructions = /^(strick)?(anleitung|instructions|pattern|directions)$/i
+  const hasInstructions = lines.some(
+    (l) => l.size === partSize && isHeading(l, body) && instructions.test(l.text),
+  )
 
   const chapters: (DraftChapter & { paragraphs: Map<string, string[]> })[] = []
   let inInstructions = !hasInstructions
   let section = ''
-  for (const block of blocks(
-    lines.filter((l) => l.page > 1),
-    body,
-  )) {
+  for (const block of blocks(lines, body)) {
     if (block.kind === 'heading') {
       const isPart = block.size === partSize
-      if (isPart) inInstructions = !hasInstructions || /anleitung/i.test(block.text)
+      if (isPart) inInstructions = !hasInstructions || instructions.test(block.text)
       section = ''
       chapters.push({
         id: newId(),
