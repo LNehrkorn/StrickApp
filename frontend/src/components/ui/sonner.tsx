@@ -5,6 +5,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner'
 const Toaster = (props: ToasterProps) => (
   <Sonner
     className="toaster group"
+    toastOptions={{ classNames: { description: '!text-muted-foreground' } }}
     position="top-center"
     icons={{
       success: <CircleCheckIcon className="size-4" />,
@@ -19,6 +20,7 @@ const Toaster = (props: ToasterProps) => (
         '--normal-text': 'var(--card-foreground)',
         '--normal-border': 'var(--border)',
         '--border-radius': 'var(--radius)',
+        fontFamily: 'inherit',
       } as React.CSSProperties
     }
     {...props}

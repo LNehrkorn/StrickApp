@@ -1,24 +1,26 @@
 @import "tailwindcss";
 
-/* Warme Garn-Farben statt Standard-Grau. Namen wie bei shadcn/ui, damit kopierte Bausteine passen. */
+/* Entwurf „Zuckerwatte“: zartes Rosa, Beerenrosa für Aktionen, Gold fürs aktuelle Kapitel.
+   Namen wie bei shadcn/ui, damit kopierte Bausteine passen. Kontraste ≥ 4.5:1 geprüft. */
 :root {
-  --radius: 0.875rem;
-  --background: oklch(0.98 0.01 75);
-  --foreground: oklch(0.27 0.03 40);
-  --card: oklch(1 0 0);
+  --radius: 1.25rem;
+  --background: #fdf1f4;
+  --foreground: #4a2b3b;
+  --card: #fffafb;
   --card-foreground: var(--foreground);
-  --primary: oklch(0.58 0.13 35);
-  --primary-foreground: oklch(0.99 0.01 75);
-  --secondary: oklch(0.93 0.03 140);
-  --secondary-foreground: oklch(0.32 0.05 145);
-  --muted: oklch(0.94 0.015 70);
-  --muted-foreground: oklch(0.5 0.03 50);
-  --accent: oklch(0.92 0.04 60);
+  --primary: #b0436e;
+  --primary-foreground: #ffffff;
+  --secondary: #fbe4ec;
+  --secondary-foreground: var(--foreground);
+  --muted: #fbe4ec;
+  --muted-foreground: #7a556e;
+  --accent: #fbe4ec;
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.58 0.2 25);
-  --border: oklch(0.9 0.02 65);
-  --input: var(--border);
+  --destructive: #c0392b;
+  --border: #f5d9e3;
+  --input: #ecc3d2;
   --ring: var(--primary);
+  --highlight: #c8a56a;
 }
 
 @theme inline {
@@ -42,6 +44,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
+  --font-sans: "Quicksand Variable", ui-rounded, system-ui, sans-serif;
 }
 
 @layer base {
@@ -49,10 +53,14 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans font-medium text-foreground antialiased;
+    caret-color: var(--primary);
     touch-action: manipulation; /* kein Doppeltipp-Zoom beim schnellen Zählen */
     -webkit-tap-highlight-color: transparent;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
       env(safe-area-inset-left);
+  }
+  ::selection {
+    @apply bg-primary/20;
   }
 }

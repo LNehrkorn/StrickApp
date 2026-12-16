@@ -31,12 +31,12 @@ export function ChapterCard({
   return (
     <details
       open={current || editing}
-      className={`group rounded-2xl border p-4 ${current ? 'border-primary bg-accent/40 ring-2 ring-primary/30' : 'bg-muted/40'}`}
+      className={`group rounded-[1.75rem] border bg-card p-5 shadow-[0_4px_14px_-8px] shadow-primary/40 ${current ? 'border-highlight ring-4 ring-highlight/25' : ''}`}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3">
-        {done && <CircleCheck className="size-6 shrink-0 text-secondary-foreground" aria-label="Fertig" />}
+        {done && <CircleCheck className="size-6 shrink-0 text-primary" aria-label="Fertig" />}
         <h2
-          className={`min-w-0 flex-1 text-xl font-semibold text-balance ${done ? 'text-muted-foreground' : ''}`}
+          className={`min-w-0 flex-1 text-xl font-bold text-balance ${done ? 'text-muted-foreground' : ''}`}
         >
           {chapter.title}
         </h2>

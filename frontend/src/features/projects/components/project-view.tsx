@@ -52,7 +52,7 @@ export function ProjectView({ id }: { id: string }) {
     <main className="mx-auto grid max-w-3xl gap-4 p-4 pb-24 sm:p-8">
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-balance">{project.title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-balance">{project.title}</h1>
           <p className="text-muted-foreground tabular-nums">
             {doneChapters}/{project.chapters.length} Kapitel · {rowsLabel(project.rows)} gesamt
           </p>

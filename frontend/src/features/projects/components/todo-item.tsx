@@ -15,7 +15,7 @@ type Props = {
 export function TodoItem({ todo, editing, onToggle, onCount, onEdit }: Props) {
   const id = `todo-${todo.id}`
   return (
-    <li className="rounded-xl border bg-card p-3 shadow-xs">
+    <li className="rounded-2xl border bg-card p-3">
       <div className="flex items-start gap-3">
         <Checkbox id={id} checked={todo.done} onCheckedChange={onToggle} className="mt-0.5 size-6" />
         <label
@@ -36,7 +36,7 @@ export function TodoItem({ todo, editing, onToggle, onCount, onEdit }: Props) {
         )}
       </div>
       {todo.counter && (
-        <div className="mt-3 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3 rounded-full bg-accent p-2">
           <Button
             variant="outline"
             size="icon"
@@ -46,7 +46,7 @@ export function TodoItem({ todo, editing, onToggle, onCount, onEdit }: Props) {
           >
             <Minus aria-hidden />
           </Button>
-          <output aria-live="polite" className="flex-1 text-center text-lg font-medium tabular-nums">
+          <output aria-live="polite" className="flex-1 text-center text-lg font-semibold tabular-nums">
             {counterLabel(todo.counter)}
           </output>
           <Button
