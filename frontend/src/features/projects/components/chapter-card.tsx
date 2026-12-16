@@ -1,0 +1,96 @@
+import type { Chapter, Todo } from '@strickapp/shared/project'
+import { CircleCheck, Pencil, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Button } from '@/components/ui/button'
+import { isChapterDone, rowsLabel, todosOf } from '../utils/progress'
+
+type Props = {
+  chapter: Chapter
+  current: boolean
+  editing: boolean
+  onEdit: () => void
+  onAddSection: () => void
+  onEditSection: (sectionId: string) => void
+  onAddTodo: (sectionId: string) => void
+  renderTodo: (todo: Todo, sectionId: string) => ReactNode
+}
+
+export function ChapterCard({
+  chapter,
+  current,
+  editing,
+  onEdit,
+  onAddSection,
+  onEditSection,
+  onAddTodo,
+  renderTodo,
+}: Props) {
+  const done = isChapterDone(chapter)
+  const todos = todosOf(chapter)
+  const needed = Math.min(chapter.doneAfter ?? todos.length, todos.length)
+  return (
+    <details
+      open={current || editing}
+      className={`group rounded-2xl border p-4 ${current ? 'border-primary bg-accent/40 ring-2 ring-primary/30' : 'bg-muted/40'}`}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3">
+        {done && <CircleCheck className="size-6 shrink-0 text-secondary-foreground" aria-label="Fertig" />}
+        <h2
+          className={`min-w-0 flex-1 text-xl font-semibold text-balance ${done ? 'text-muted-foreground' : ''}`}
+        >
+          {chapter.title}
+        </h2>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {todos.length > 0 && `${todos.filter((t) => t.done).length}/${needed} · `}
+          {rowsLabel(chapter.rows)}
+        </span>
+        {editing && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Kapitel bearbeiten"
+            onClick={(e) => {
+              e.preventDefault() // sonst klappt das Kapitel zu
+              onEdit()
+            }}
+          >
+            <Pencil aria-hidden />
+          </Button>
+        )}
+      </summary>
+      <div className="mt-3 grid gap-4">
+        {todos.length === 0 && !editing && <p className="text-sm text-muted-foreground">Noch keine ToDos.</p>}
+        {chapter.sections.map((section) => (
+          <section key={section.id} className="grid gap-2">
+            {section.title && (
+              <div className="flex items-center gap-2">
+                <h3 className="flex-1 font-medium">{section.title}</h3>
+                {editing && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Unterabschnitt bearbeiten"
+                    onClick={() => onEditSection(section.id)}
+                  >
+                    <Pencil aria-hidden />
+                  </Button>
+                )}
+              </div>
+            )}
+            <ul className="grid gap-2">{section.todos.map((t) => renderTodo(t, section.id))}</ul>
+            {editing && (
+              <Button variant="outline" onClick={() => onAddTodo(section.id)}>
+                <Plus aria-hidden /> ToDo hinzufügen
+              </Button>
+            )}
+          </section>
+        ))}
+        {editing && (
+          <Button variant="ghost" onClick={onAddSection}>
+            <Plus aria-hidden /> Unterabschnitt hinzufügen
+          </Button>
+        )}
+      </div>
+    </details>
+  )
+}

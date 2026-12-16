@@ -50,6 +50,8 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    touch-action: manipulation; /* kein Doppeltipp-Zoom beim schnellen Zählen */
+    -webkit-tap-highlight-color: transparent;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
       env(safe-area-inset-left);
   }
