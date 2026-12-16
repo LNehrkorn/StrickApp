@@ -24,6 +24,9 @@ Werbefreie Strick-App (PWA) für iPhone und iPad. Plan: https://claude.ai/artifa
 - Die Pokekiste (Worker `pokemon-sammlung*`) läuft im selben Cloudflare-Konto: nie anfassen.
 - Commits und PRs **ohne** Claude als Co-Autor.
 - Oberfläche auf Deutsch, große Tipp-Flächen, auf dem iPad PDF und Zähler nebeneinander.
+- UI-Bausteine: Drawer (Vaul) für Einstellungen auf dem Handy, `toast` aus Sonner für Meldungen und „Rückgängig“,
+  `useWebHaptics` aus `web-haptics/react` für Tipp-Feedback (Safari kann nicht vibrieren), `useWakeLock` beim Zählen.
+- Vor jedem Merge von UI-Code: Skill `web-design-guidelines` als Review, AccessLint für Kontraste.
 
 ## So wenig Code wie möglich (ponytail)
 
