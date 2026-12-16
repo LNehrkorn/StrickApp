@@ -1,3 +1,6 @@
+import { FileUp } from 'lucide-react'
+import { Link } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
 import { ProjectList } from '@/features/projects/components/project-list'
 
@@ -8,7 +11,15 @@ export function ProjectsRoute() {
         <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight">Meine Projekte</h1>
         <YarnLine />
       </header>
-      <ProjectList />
+      <ProjectList
+        actions={
+          <Button asChild variant="outline" size="lg" className="bg-card shadow-lg shadow-primary/20">
+            <Link to="/import">
+              <FileUp aria-hidden /> Aus PDF
+            </Link>
+          </Button>
+        }
+      />
     </main>
   )
 }

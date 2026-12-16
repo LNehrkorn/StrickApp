@@ -2,7 +2,7 @@ import type { Project } from '@strickapp/shared/project'
 import { SwipeAction } from 'antd-mobile'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, CircleCheck, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Stitches } from '@/components/stitches'
@@ -12,7 +12,8 @@ import { db, newId, update } from '@/lib/db'
 import { currentChapter, projectProgress, rowsLabel } from '../utils/progress'
 import { TitleForm } from './forms'
 
-export function ProjectList() {
+// `actions` sind weitere Knöpfe neben „Neues Projekt“, z. B. der PDF-Import.
+export function ProjectList({ actions }: { actions?: ReactNode }) {
   const projects = useLiveQuery(() =>
     db.projects
       .orderBy('updatedAt')
@@ -45,13 +46,12 @@ export function ProjectList() {
       )}
       <Group title="Auf den Nadeln" projects={projects.filter((p) => !finished(p))} />
       <Group title="Abgekettet" projects={projects.filter(finished)} />
-      <Button
-        size="lg"
-        className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 px-6 shadow-lg shadow-primary/30"
-        onClick={() => setCreating(true)}
-      >
-        <Plus aria-hidden /> Neues Projekt
-      </Button>
+      <div className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex justify-center gap-3 px-4">
+        {actions}
+        <Button size="lg" className="px-6 shadow-lg shadow-primary/30" onClick={() => setCreating(true)}>
+          <Plus aria-hidden /> Neues Projekt
+        </Button>
+      </div>
       {creating && (
         <TitleForm heading="Neues Projekt" label="Name" onSave={create} onClose={() => setCreating(false)} />
       )}
