@@ -32,6 +32,7 @@ jobs:
       WRANGLER_SEND_METRICS: false
       ENV_FLAG: ${{ github.ref == 'refs/heads/develop' && '--env dev' || '' }}
       DB_NAME: ${{ github.ref == 'refs/heads/develop' && 'strickapp-dev' || 'strickapp' }}
+      BUCKET: ${{ github.ref == 'refs/heads/develop' && 'strickapp-pdfs-dev' || 'strickapp-pdfs' }}
     defaults:
       run:
         working-directory: backend
@@ -45,6 +46,8 @@ jobs:
         working-directory: .
       - run: npm run build
         working-directory: .
+      # R2-Buckets legt deploy nicht selbst an; „existiert schon“ ist kein Fehler.
+      - run: npx wrangler r2 bucket create $BUCKET || true
       # Beim ersten Lauf legt deploy die Datenbank an, danach kommen die Tabellen dazu.
       - run: npx wrangler deploy $ENV_FLAG
       - run: npx wrangler d1 migrations apply $DB_NAME --remote $ENV_FLAG
