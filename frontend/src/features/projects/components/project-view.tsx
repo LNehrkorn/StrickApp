@@ -1,7 +1,7 @@
 import type { Project, Todo } from '@strickapp/shared/project'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useWebHaptics } from 'web-haptics/react'
@@ -29,7 +29,8 @@ type Editing =
   | { kind: 'todo'; chapterId: string; sectionId: string; todoId?: string }
   | { kind: 'counter'; todo: Todo }
 
-export function ProjectView({ id }: { id: string }) {
+// `actions`: Knöpfe anderer Funktionen (z. B. die Anleitung als PDF), eingesteckt in src/app.
+export function ProjectView({ id, actions }: { id: string; actions?: (project: Project) => ReactNode }) {
   const project = useLiveQuery(() => db.projects.get(id).then((p) => p ?? null), [id])
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Editing>()
@@ -97,6 +98,7 @@ export function ProjectView({ id }: { id: string }) {
           {editing ? 'Fertig' : 'Bearbeiten'}
         </Button>
       </header>
+      {actions && <div className="flex flex-wrap gap-2 empty:hidden">{actions(project)}</div>}
 
       {/* Bleibt beim Scrollen oben: Gesamtstand und welche Seite gerade dran ist. */}
       <div className="sticky top-0 z-10 -mx-4 grid gap-2 bg-background/85 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md sm:-mx-8 sm:px-8">
