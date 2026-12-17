@@ -51,3 +51,17 @@ jobs:
       # Beim ersten Lauf legt deploy die Datenbank an, danach kommen die Tabellen dazu.
       - run: npx wrangler deploy $ENV_FLAG
       - run: npx wrangler d1 migrations apply $DB_NAME --remote $ENV_FLAG
+      # Einmalig beim ersten Release: Projekte aus der Dev-Datenbank übernehmen (Datei .github/dev-daten-uebernehmen).
+      # OR IGNORE: überschreibt nie, was live schon liegt. Die Dev-Daten bleiben als Sicherung am Lauf hängen.
+      - name: Dev-Daten nach live übernehmen
+        if: github.ref == 'refs/heads/main' && hashFiles('.github/dev-daten-uebernehmen') != ''
+        run: |
+          npx wrangler d1 export strickapp-dev --remote --env dev --table projects --no-schema --output dev-projekte.sql
+          sed -i 's/^INSERT INTO/INSERT OR IGNORE INTO/' dev-projekte.sql
+          grep -c "INSERT OR IGNORE" dev-projekte.sql
+          npx wrangler d1 execute strickapp --remote --file dev-projekte.sql --yes
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && hashFiles('.github/dev-daten-uebernehmen') != ''
+        with:
+          name: sicherung-dev-projekte
+          path: backend/dev-projekte.sql
