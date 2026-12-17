@@ -2,8 +2,6 @@
 
 /* dark:-Klassen der shadcn-Bausteine nie aktiv: die App ist immer hell */
 @custom-variant dark (&:is(.dark *));
-/* iPad quer: PDF und Projekt nebeneinander (Lukas: nur im Querformat) */
-@custom-variant split (@media (orientation: landscape) and (min-width: 1024px));
 
 /* Design „Zuckerwatte“ mit Strick-Look A (Naht), siehe DESIGN.md. Namen wie bei shadcn/ui.
    Kontraste ≥ 4.5:1 geprüft. Nur hell, kein Dark Mode (Lukas). */
@@ -78,6 +76,13 @@
   }
   ::selection {
     @apply bg-primary/20;
+  }
+}
+
+/* Zähler-Stand hüpft kurz beim Weiterzählen */
+@keyframes pop {
+  40% {
+    transform: scale(1.12);
   }
 }
 

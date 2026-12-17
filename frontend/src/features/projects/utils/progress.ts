@@ -83,3 +83,19 @@ export function counterLabel(c: Counter) {
 }
 
 export const rowsLabel = (n: number) => `${n} ${n === 1 ? 'Reihe' : 'Reihen'}`
+
+const sideWord = /\b(link|recht|left|right)/i
+
+// Seiten wie „Linker Fuß“/„Rechter Fuß“: Titel, die sich im Kapitel abwechseln (Import) oder links/rechts heißen.
+export function sidesOf(project: Project) {
+  return [
+    ...new Set(
+      project.chapters.flatMap((c) => {
+        const all = c.sections.map((s) => s.title).filter(Boolean)
+        const titles = [...new Set(all)]
+        const sided = all.length > titles.length || titles.filter((t) => sideWord.test(t)).length > 1
+        return titles.length > 1 && sided ? titles : []
+      }),
+    ),
+  ]
+}

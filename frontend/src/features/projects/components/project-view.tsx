@@ -1,7 +1,7 @@
 import type { Project, Todo } from '@strickapp/shared/project'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useWebHaptics } from 'web-haptics/react'
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { db, newId, update } from '@/lib/db'
-import { type Change, count, currentChapter, editCounter, toggle } from '../utils/progress'
+import { type Change, count, currentChapter, editCounter, sidesOf, toggle } from '../utils/progress'
 import { ChapterCard } from './chapter-card'
 import { ChapterForm, CounterForm, TitleForm, TodoForm } from './forms'
 import { ProgressBar } from './progress-bar'
@@ -25,14 +25,28 @@ export function ProjectView({ id }: { id: string }) {
   const project = useLiveQuery(() => db.projects.get(id).then((p) => p ?? null), [id])
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Editing>()
+  const [side, setSide] = useState(() => localStorage.getItem(`side.${id}`))
   const { trigger } = useWebHaptics()
   const navigate = useNavigate()
   useWakeLock(!editing)
+  // Beim Öffnen gleich zum aktuellen Kapitel springen, damit man nicht erst scrollen muss.
+  const currentId = project ? currentChapter(project)?.id : undefined
+  // biome-ignore lint/correctness/useExhaustiveDependencies: nur beim Öffnen des Projekts, nicht bei jedem Kapitelwechsel
+  useEffect(() => {
+    if (currentId && currentId !== project?.chapters[0]?.id)
+      document.getElementById(`kapitel-${currentId}`)?.scrollIntoView({ block: 'start' })
+  }, [id, !!project])
 
   if (project === undefined) return null
   if (project === null || project.deleted) return <p className="p-8">Dieses Projekt gibt es nicht (mehr).</p>
 
   const current = currentChapter(project)
+  const sides = editing ? [] : sidesOf(project)
+  const shownSide = sides.includes(side ?? '') ? side : sides[0]
+  const pickSide = (s: string) => {
+    localStorage.setItem(`side.${id}`, s)
+    setSide(s)
+  }
 
   const apply = ({ project: next, finished, next: upcoming }: Change) => {
     db.projects.put(next)
@@ -59,21 +73,47 @@ export function ProjectView({ id }: { id: string }) {
 
   return (
     <main className="mx-auto grid max-w-3xl gap-4 p-4 pb-24 sm:p-8">
-      <ProgressBar project={project} />
-      <header className="grid gap-2">
+      <header className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[1.75rem] leading-tight font-bold tracking-tight break-words text-balance sm:text-[2.125rem]">
+            {project.title}
+          </h1>
+          <YarnLine />
+        </div>
         <Button
           variant={editing ? 'default' : 'outline'}
-          className="justify-self-end"
+          className="mt-1"
           onClick={() => setEditing(!editing)}
         >
           {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
           {editing ? 'Fertig' : 'Bearbeiten'}
         </Button>
-        <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight break-words text-balance">
-          {project.title}
-        </h1>
-        <YarnLine />
       </header>
+
+      {/* Bleibt beim Scrollen oben: Gesamtstand und welche Seite gerade dran ist. */}
+      <div className="sticky top-0 z-10 -mx-4 grid gap-2 bg-background/85 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md sm:-mx-8 sm:px-8">
+        <ProgressBar project={project} />
+        {sides.length > 1 && (
+          <div
+            role="tablist"
+            aria-label="Ich stricke gerade"
+            className="flex gap-1 rounded-full border bg-accent p-1"
+          >
+            {sides.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="tab"
+                aria-selected={s === shownSide}
+                onClick={() => pickSide(s)}
+                className="min-h-11 min-w-0 flex-1 truncate rounded-full px-3 font-semibold text-muted-foreground transition-[background-color,color,box-shadow] duration-200 aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-sm"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {project.chapters.length === 0 && !editing && (
         <p className="text-muted-foreground">
@@ -91,6 +131,7 @@ export function ProjectView({ id }: { id: string }) {
           onAddSection={() => setForm({ kind: 'section', chapterId: chapter.id })}
           onEditSection={(sectionId) => setForm({ kind: 'section', chapterId: chapter.id, sectionId })}
           onAddTodo={(sectionId) => setForm({ kind: 'todo', chapterId: chapter.id, sectionId })}
+          visible={(s) => !s.title || !sides.includes(s.title) || s.title === shownSide}
           renderTodo={(todo, sectionId) => (
             <TodoItem
               key={todo.id}

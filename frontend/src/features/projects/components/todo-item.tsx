@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { counterLabel } from '../utils/progress'
 
+// Kontrollpunkte aus dem PDF-Import beginnen so; sie bekommen das goldene Schild wie in der Vorschau.
+const check = 'Kontrolle: '
+
 type Props = {
   todo: Todo
   editing: boolean
@@ -30,7 +33,12 @@ export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onEditCount
           htmlFor={id}
           className={`min-w-0 flex-1 break-words ${todo.done ? 'text-muted-foreground line-through' : ''}`}
         >
-          {todo.text}
+          {todo.text.startsWith(check) && (
+            <span className="mr-2 inline-block rounded-full bg-highlight-soft px-2 py-0.5 text-xs font-bold text-highlight-foreground no-underline">
+              Kontrolle
+            </span>
+          )}
+          {todo.text.startsWith(check) ? todo.text.slice(check.length) : todo.text}
           {todo.note && (
             <span className="mt-1 block whitespace-pre-line text-sm text-muted-foreground no-underline">
               {todo.note}
@@ -61,7 +69,13 @@ export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onEditCount
             aria-label={`${counterLabel(todo.counter)}, Zähler ändern`}
             className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-lg font-bold tabular-nums"
           >
-            <output aria-live="polite">{counterLabel(todo.counter)}</output>
+            <output
+              key={todo.counter.value}
+              aria-live="polite"
+              className="motion-safe:animate-[pop_180ms_ease-out]"
+            >
+              {counterLabel(todo.counter)}
+            </output>
             <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </button>
           <Button

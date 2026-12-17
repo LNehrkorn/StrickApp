@@ -9,6 +9,7 @@ import {
   isChapterDone,
   isSectionDone,
   projectProgress,
+  sidesOf,
   toggle,
 } from './progress'
 
@@ -123,4 +124,21 @@ test('Zähler direkt setzen: Reihen laufen um die Differenz mit, Ziel erreicht h
   expect(back.rows).toBe(1)
   expect(back.chapters[0].sections[0].todos[1].done).toBe(false)
   expect(finished).toBeUndefined()
+})
+
+test('Seiten: wiederholte Links/Rechts-Unterabschnitte ergeben genau zwei Seiten', () => {
+  const p = project()
+  const s = (id: string, title: string): Section => ({ id, title, todos: [] })
+  p.chapters[0].sections = [
+    s('a', 'Linker Fuß'),
+    s('b', 'Rechter Fuß'),
+    s('c', ''),
+    s('d', 'Linker Fuß'),
+    s('e', 'Rechter Fuß'),
+  ]
+  expect(sidesOf(p)).toEqual(['Linker Fuß', 'Rechter Fuß'])
+  p.chapters[0].sections = [s('a', 'Linke Hälfte'), s('b', 'Rechte Hälfte')]
+  expect(sidesOf(p)).toEqual(['Linke Hälfte', 'Rechte Hälfte'])
+  p.chapters[0].sections = [s('a', 'Bündchen')]
+  expect(sidesOf(p)).toEqual([]) // „Aufnehmen“/„Glatt“ im Kapitel danach sind normale Abschnitte
 })

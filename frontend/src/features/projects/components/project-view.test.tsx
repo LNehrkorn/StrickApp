@@ -47,7 +47,7 @@ test('Plus zählt hoch, bis das Kapitel fertig ist', async () => {
   fireEvent.click(plus)
   expect(await screen.findByLabelText('Fertig')).toBeInTheDocument()
   expect(screen.getByText('100 %')).toBeInTheDocument()
-  expect(screen.getByText(/Kapitel 1 von 1 · 3 Reihen gesamt/)).toBeInTheDocument()
+  expect(screen.getByText(/Kapitel 1\/1 · 3 Reihen/)).toBeInTheDocument()
   expect(screen.getByText('Farbe A')).toBeInTheDocument()
 })
 

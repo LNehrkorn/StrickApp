@@ -4,11 +4,9 @@ import { type Item, type Line, toLines } from './lines'
 
 GlobalWorkerOptions.workerSrc = worker
 
-// pdf.js übernimmt den Puffer; mit der Kopie bleibt das Original zum Speichern erhalten.
-export const openPdf = (data: ArrayBuffer) => getDocument({ data: new Uint8Array(data.slice(0)) }).promise
-
 export async function readPdf(data: ArrayBuffer): Promise<Line[]> {
-  const doc = await openPdf(data)
+  // pdf.js übernimmt den Puffer; mit der Kopie bleibt das Original zum Speichern erhalten.
+  const doc = await getDocument({ data: new Uint8Array(data.slice(0)) }).promise
   const lines: Line[] = []
   for (let page = 1; page <= doc.numPages; page++) {
     const { items } = await (await doc.getPage(page)).getTextContent()
