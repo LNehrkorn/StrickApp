@@ -59,22 +59,31 @@ export function editCounter(
   next: (c: Counter) => Partial<Counter>,
 ): Change {
   return changeTodo(project, todoId, (todo, chapter, p) => {
-    const c = todo.counter
-    if (!c) return
-    const before = c.value
-    Object.assign(c, next(c))
-    c.value = Math.max(0, c.value)
-    if (c.countsRows) {
-      chapter.rows = Math.max(0, chapter.rows + c.value - before)
-      p.rows = Math.max(0, p.rows + c.value - before)
-    }
-    if (c.target) todo.done = c.value >= c.target
+    if (!todo.counter) return
+    setValue(todo, chapter, p, next(todo.counter))
+    if (todo.counter.target) todo.done = todo.counter.value >= todo.counter.target
   })
 }
 
+function setValue(todo: Todo, chapter: Chapter, p: Project, next: Partial<Counter>) {
+  const c = todo.counter
+  if (!c) return
+  const before = c.value
+  Object.assign(c, next)
+  c.value = Math.max(0, c.value)
+  if (c.countsRows) {
+    chapter.rows = Math.max(0, chapter.rows + c.value - before)
+    p.rows = Math.max(0, p.rows + c.value - before)
+  }
+}
+
 export function toggle(project: Project, todoId: string): Change {
-  return changeTodo(project, todoId, (todo) => {
+  return changeTodo(project, todoId, (todo, chapter, p) => {
     todo.done = !todo.done
+    // Abhaken ohne Zählen (kleine Schritte): der Zähler springt aufs Ziel, die Reihen zählen mit.
+    const target = todo.counter?.target
+    if (todo.done && target && (todo.counter?.value ?? 0) < target)
+      setValue(todo, chapter, p, { value: target })
   })
 }
 

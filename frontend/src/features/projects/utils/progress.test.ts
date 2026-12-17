@@ -142,3 +142,12 @@ test('Seiten: wiederholte Links/Rechts-Unterabschnitte ergeben genau zwei Seiten
   p.chapters[0].sections = [s('a', 'Bündchen')]
   expect(sidesOf(p)).toEqual([]) // „Aufnehmen“/„Glatt“ im Kapitel danach sind normale Abschnitte
 })
+
+test('Abhaken füllt den Zähler bis zum Ziel und zählt die Reihen mit', () => {
+  const { project: p } = toggle(project(), 'reihen')
+  const todo = p.chapters[0].sections[0].todos[1]
+  expect(todo.done).toBe(true)
+  expect(todo.counter?.value).toBe(3)
+  expect(p.rows).toBe(3)
+  expect(p.chapters[0].rows).toBe(3)
+})
