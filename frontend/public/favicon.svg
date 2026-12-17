@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Wollknäuel"><title>Wollknäuel</title><rect width="64" height="64" rx="14" fill="#fdf3f5"/><circle cx="32" cy="32" r="20" fill="#b0436e"/><path d="M15 26c10-4 24-2 34 6M14 36c12-6 26-4 36 4M20 18c8 4 14 14 14 32M38 13c-4 10-2 26 8 36" fill="none" stroke="#fdf3f5" stroke-width="2.5" stroke-linecap="round" opacity=".7"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><title>Stricken</title>
+<rect width="120" height="120" rx="28" fill="#fbe7ee"/>
+<g stroke-linecap="round">
+ <line x1="22" y1="86" x2="88" y2="20" stroke="#c9a15a" stroke-width="5"/>
+ <line x1="98" y1="86" x2="32" y2="20" stroke="#c9a15a" stroke-width="5"/>
+ <circle cx="90" cy="18" r="6" fill="#b0436e"/><circle cx="30" cy="18" r="6" fill="#b0436e"/>
+</g>
+<circle cx="60" cy="70" r="32" fill="#f4a6c2"/>
+<g fill="none" stroke="#d76d97" stroke-width="3" stroke-linecap="round">
+ <path d="M34 62 q32 -22.4 52 6"/>
+ <path d="M31 76 q32 -19.2 58 2"/>
+ <path d="M38 87.6 q28.8 -12.8 44 -4"/>
+ <path d="M54 40 q-19.2 32 4 60"/>
+</g>
+<circle cx="50" cy="72" r="3.6" fill="#3f2433"/><circle cx="70" cy="72" r="3.6" fill="#3f2433"/>
+<circle cx="51.2" cy="70.8" r="1.2" fill="#fff"/><circle cx="71.2" cy="70.8" r="1.2" fill="#fff"/>
+<path d="M56 80 q4 4 8 0" fill="none" stroke="#3f2433" stroke-width="2.4" stroke-linecap="round"/>
+<ellipse cx="42" cy="80" rx="5" ry="3" fill="#e5799f" opacity=".7"/><ellipse cx="78" cy="80" rx="5" ry="3" fill="#e5799f" opacity=".7"/></svg>

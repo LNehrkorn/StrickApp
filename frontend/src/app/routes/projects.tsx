@@ -8,7 +8,10 @@ export function ProjectsRoute() {
   return (
     <main className="mx-auto max-w-3xl p-4 sm:p-8">
       <header className="mb-6 px-1">
-        <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight">Meine Projekte</h1>
+        <div className="flex items-center gap-3">
+          <img src="/favicon.svg" alt="" className="size-12 shrink-0 rounded-xl shadow-sm" />
+          <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight">Meine Projekte</h1>
+        </div>
         <YarnLine />
       </header>
       <ProjectList
