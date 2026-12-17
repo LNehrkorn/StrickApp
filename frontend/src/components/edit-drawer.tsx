@@ -13,7 +13,8 @@ type Props = {
 // Ein Formular im Bottom Sheet; die Felder kommen als children, gelesen wird per FormData.
 export function EditDrawer({ title, onClose, onSubmit, onDelete, children }: Props) {
   return (
-    <Drawer open onOpenChange={(open) => !open && onClose()}>
+    // Safari rückt das fokussierte Feld selbst über die Tastatur; vauls eigenes Verschieben schob es aus dem Bild.
+    <Drawer open repositionInputs={false} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent className="overscroll-contain">
         <form
           className="mx-auto flex w-full max-w-lg flex-col overflow-y-auto"

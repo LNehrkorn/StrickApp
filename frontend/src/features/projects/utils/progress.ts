@@ -49,11 +49,21 @@ function changeTodo(
 }
 
 export function count(project: Project, todoId: string, direction: 1 | -1): Change {
+  return editCounter(project, todoId, (c) => ({ value: c.value + direction * c.step }))
+}
+
+// Ändert einen Zähler direkt (Stand, Ziel, Schritt); Kapitel- und Projektreihen laufen um die Differenz mit.
+export function editCounter(
+  project: Project,
+  todoId: string,
+  next: (c: Counter) => Partial<Counter>,
+): Change {
   return changeTodo(project, todoId, (todo, chapter, p) => {
     const c = todo.counter
     if (!c) return
     const before = c.value
-    c.value = Math.max(0, c.value + direction * c.step)
+    Object.assign(c, next(c))
+    c.value = Math.max(0, c.value)
     if (c.countsRows) {
       chapter.rows = Math.max(0, chapter.rows + c.value - before)
       p.rows = Math.max(0, p.rows + c.value - before)

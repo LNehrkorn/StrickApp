@@ -5,6 +5,7 @@ import {
   count,
   counterLabel,
   currentChapter,
+  editCounter,
   isChapterDone,
   isSectionDone,
   projectProgress,
@@ -111,4 +112,15 @@ test('Gesamtfortschritt und fertige Abschnitte', () => {
   expect(isSectionDone(firstSection(p))).toBe(true)
   expect(projectProgress({ ...p, chapters: [] })).toBe(0)
   expect(chapterProgress(p.chapters[0] as Chapter)).toBe(100)
+})
+
+test('Zähler direkt setzen: Reihen laufen um die Differenz mit, Ziel erreicht hakt ab', () => {
+  const { project: p, finished } = editCounter(project(), 'reihen', () => ({ value: 5 }))
+  expect(p.rows).toBe(5)
+  expect(p.chapters[0].rows).toBe(5)
+  expect(p.chapters[0].sections[0].todos[1].done).toBe(true)
+  const back = editCounter(p, 'reihen', () => ({ value: 1, target: 4 })).project
+  expect(back.rows).toBe(1)
+  expect(back.chapters[0].sections[0].todos[1].done).toBe(false)
+  expect(finished).toBeUndefined()
 })

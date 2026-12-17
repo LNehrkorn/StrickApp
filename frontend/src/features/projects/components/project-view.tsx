@@ -1,4 +1,4 @@
-import type { Project } from '@strickapp/shared/project'
+import type { Project, Todo } from '@strickapp/shared/project'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -9,9 +9,9 @@ import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { db, newId, update } from '@/lib/db'
-import { type Change, count, currentChapter, toggle } from '../utils/progress'
+import { type Change, count, currentChapter, editCounter, toggle } from '../utils/progress'
 import { ChapterCard } from './chapter-card'
-import { ChapterForm, TitleForm, TodoForm } from './forms'
+import { ChapterForm, CounterForm, TitleForm, TodoForm } from './forms'
 import { ProgressBar } from './progress-bar'
 import { TodoItem } from './todo-item'
 
@@ -19,6 +19,7 @@ type Editing =
   | { kind: 'chapter'; chapterId?: string }
   | { kind: 'section'; chapterId: string; sectionId?: string }
   | { kind: 'todo'; chapterId: string; sectionId: string; todoId?: string }
+  | { kind: 'counter'; todo: Todo }
 
 export function ProjectView({ id }: { id: string }) {
   const project = useLiveQuery(() => db.projects.get(id).then((p) => p ?? null), [id])
@@ -98,6 +99,7 @@ export function ProjectView({ id }: { id: string }) {
               onToggle={() => apply(toggle(project, todo.id))}
               onCount={(direction) => apply(count(project, todo.id, direction))}
               onEdit={() => setForm({ kind: 'todo', chapterId: chapter.id, sectionId, todoId: todo.id })}
+              onEditCounter={() => setForm({ kind: 'counter', todo })}
               onDelete={() => removeTodo(chapter.id, sectionId, todo.id)}
             />
           )}
@@ -193,6 +195,13 @@ export function ProjectView({ id }: { id: string }) {
               else section?.todos.push({ id: newId(), done: false, ...value })
             })
           }
+        />
+      )}
+      {form?.kind === 'counter' && form.todo.counter && (
+        <CounterForm
+          value={form.todo.counter}
+          onClose={() => setForm(undefined)}
+          onSave={(next) => apply(editCounter(project, form.todo.id, () => next))}
         />
       )}
     </main>
