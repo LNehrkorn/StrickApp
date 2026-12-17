@@ -30,7 +30,7 @@ export function ChapterCard({
   const needed = Math.min(chapter.doneAfter ?? todos.length, todos.length)
   // Mehrere benannte Unterabschnitte (z. B. linker und rechter Fuß): immer nur einen zeigen, anfangs den ersten offenen.
   const named = chapter.sections.filter((s) => s.title)
-  const tabs = !editing && named.length > 1 && named.length === chapter.sections.length
+  const tabs = !editing && named.length > 1
   const [picked, setPicked] = useState<string>()
   const shown = picked ?? (named.find((s) => !isSectionDone(s)) ?? named[0])?.id
   return (
@@ -93,7 +93,7 @@ export function ChapterCard({
           </div>
         )}
         {chapter.sections
-          .filter((s) => !tabs || s.id === shown)
+          .filter((s) => !tabs || !s.title || s.id === shown)
           .map((section) => (
             <section key={section.id} className="grid gap-2">
               {section.title && !tabs && (
