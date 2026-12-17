@@ -11,11 +11,10 @@ type Props = {
   onToggle: () => void
   onCount: (direction: 1 | -1) => void
   onEdit: () => void
-  onEditCounter: () => void
   onDelete: () => void
 }
 
-export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onEditCounter, onDelete }: Props) {
+export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onDelete }: Props) {
   const id = `todo-${todo.id}`
   const content = (
     <div className="bg-card py-3">
@@ -55,15 +54,9 @@ export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onEditCount
           >
             <Minus aria-hidden />
           </Button>
-          <button
-            type="button"
-            onClick={onEditCounter}
-            aria-label={`${counterLabel(todo.counter)}, Zähler ändern`}
-            className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full text-lg font-bold tabular-nums"
-          >
-            <output aria-live="polite">{counterLabel(todo.counter)}</output>
-            <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          </button>
+          <output aria-live="polite" className="flex-1 text-center text-lg font-bold tabular-nums">
+            {counterLabel(todo.counter)}
+          </output>
           <Button
             size="icon-lg"
             className="size-16 bg-[radial-gradient(circle_at_35%_30%,color-mix(in_oklab,var(--primary)_70%,white),var(--primary)_70%)] shadow-lg shadow-primary/40"

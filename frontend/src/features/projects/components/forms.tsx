@@ -1,4 +1,4 @@
-import type { Chapter, Counter, Todo } from '@strickapp/shared/project'
+import type { Chapter, Todo } from '@strickapp/shared/project'
 import { EditDrawer, Field } from '@/components/edit-drawer'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -121,36 +121,6 @@ export function TodoForm({ value, onSave, onDelete, onClose }: FormProps<Omit<To
           defaultChecked={c?.countsRows ?? true}
         />
       </fieldset>
-    </EditDrawer>
-  )
-}
-
-// Nur der Zähler: klein genug, dass es auf kleinen iPhones über die Tastatur passt.
-export function CounterForm({ value, onSave, onClose }: FormProps<Counter> & { value: Counter }) {
-  return (
-    <EditDrawer
-      title="Zähler"
-      onClose={onClose}
-      onSubmit={(d) =>
-        onSave({
-          ...value,
-          value: Number(d.get('value')) || 0,
-          target: optionalNumber(d, 'target'),
-          step: Number(d.get('step')) || 1,
-        })
-      }
-    >
-      <div className="grid grid-cols-3 gap-3">
-        <Field label={`Stand (${value.unit})`}>
-          <Input name="value" type="number" inputMode="numeric" min={0} defaultValue={value.value} />
-        </Field>
-        <Field label="Ziel">
-          <Input name="target" type="number" inputMode="numeric" min={1} defaultValue={value.target} />
-        </Field>
-        <Field label="Plus zählt">
-          <Input name="step" type="number" inputMode="numeric" min={1} defaultValue={value.step} />
-        </Field>
-      </div>
     </EditDrawer>
   )
 }
