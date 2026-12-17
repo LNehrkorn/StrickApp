@@ -108,3 +108,47 @@ export function sidesOf(project: Project) {
     ),
   ]
 }
+
+// Reihen mit Ziel: geschafft und offen (nur Zähler, die als Reihen zählen und ein Ziel haben).
+export function rowGoal(todos: Todo[]) {
+  let done = 0
+  let total = 0
+  for (const { counter: c } of todos) {
+    if (!c?.countsRows || !c.target) continue
+    total += c.target
+    done += Math.min(c.value, c.target)
+  }
+  return { done, total }
+}
+
+export const rowGoalLabel = ({ done, total }: { done: number; total: number }) =>
+  `${done} von ${total} Reihen · noch ${total - done}`
+
+// Dieselbe Anleitung noch einmal stricken: alles kopiert, aber ohne Haken, Zählerstände und Reihen.
+export function duplicate(project: Project, newId: () => string): Project {
+  const now = Date.now()
+  return {
+    ...structuredClone(project),
+    id: newId(),
+    title: `${project.title} (neu)`.slice(0, 120),
+    createdAt: now,
+    updatedAt: now,
+    rows: 0,
+    deleted: undefined,
+    chapters: project.chapters.map((c) => ({
+      ...c,
+      id: newId(),
+      rows: 0,
+      sections: c.sections.map((s) => ({
+        ...s,
+        id: newId(),
+        todos: s.todos.map((t) => ({
+          ...t,
+          id: newId(),
+          done: false,
+          counter: t.counter && { ...t.counter, value: 0 },
+        })),
+      })),
+    })),
+  }
+}

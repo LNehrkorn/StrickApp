@@ -2,7 +2,7 @@ import type { Chapter, Section, Todo } from '@strickapp/shared/project'
 import { CircleCheck, Pencil, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { isChapterDone, isSectionDone, rowsLabel, todosOf } from '../utils/progress'
+import { isChapterDone, isSectionDone, rowGoal, rowGoalLabel, rowsLabel, todosOf } from '../utils/progress'
 
 type Props = {
   chapter: Chapter
@@ -31,6 +31,8 @@ export function ChapterCard({
   const done = isChapterDone(chapter)
   const todos = todosOf(chapter)
   const needed = Math.min(chapter.doneAfter ?? todos.length, todos.length)
+  // Bei Links/Rechts zählt nur die gewählte Seite.
+  const goal = rowGoal(chapter.sections.filter(visible).flatMap((s) => s.todos))
   return (
     <details
       id={`kapitel-${chapter.id}`}
@@ -47,7 +49,7 @@ export function ChapterCard({
               ? 'fertig'
               : todos.length > 0 && `${todos.filter((t) => t.done).length} von ${needed} ToDos`}
             {(done || todos.length > 0) && ' · '}
-            {rowsLabel(chapter.rows)}
+            {goal.total > 0 && !done ? rowGoalLabel(goal) : rowsLabel(chapter.rows)}
           </p>
         </div>
         {done && <CircleCheck className="size-6 shrink-0 text-primary" aria-label="Fertig" />}
@@ -80,8 +82,10 @@ export function ChapterCard({
                   <CircleCheck className="size-5 shrink-0 text-primary" aria-label="Abschnitt fertig" />
                 )}
                 <h3 className="flex-1 font-bold">{section.title}</h3>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {section.todos.filter((t) => t.done).length}/{section.todos.length}
+                <span className="text-right text-sm text-muted-foreground tabular-nums">
+                  {rowGoal(section.todos).total > 0
+                    ? rowGoalLabel(rowGoal(section.todos))
+                    : `${section.todos.filter((t) => t.done).length}/${section.todos.length}`}
                 </span>
                 {editing && (
                   <Button

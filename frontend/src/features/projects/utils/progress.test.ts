@@ -5,10 +5,12 @@ import {
   count,
   counterLabel,
   currentChapter,
+  duplicate,
   editCounter,
   isChapterDone,
   isSectionDone,
   projectProgress,
+  rowGoal,
   sidesOf,
   toggle,
 } from './progress'
@@ -150,4 +152,26 @@ test('Abhaken füllt den Zähler bis zum Ziel und zählt die Reihen mit', () => 
   expect(todo.counter?.value).toBe(3)
   expect(p.rows).toBe(3)
   expect(p.chapters[0].rows).toBe(3)
+})
+
+test('Reihen-Ziel: geschafft und offen', () => {
+  const todos = project().chapters[0].sections[0].todos
+  expect(rowGoal(todos)).toEqual({ done: 0, total: 3 })
+  expect(rowGoal(toggle(project(), 'reihen').project.chapters[0].sections[0].todos)).toEqual({
+    done: 3,
+    total: 3,
+  })
+})
+
+test('Duplizieren: neue IDs, alles zurück auf null, Original unverändert', () => {
+  let n = 0
+  const original = toggle(project(), 'reihen').project
+  const copy = duplicate(original, () => `neu${n++}`)
+  expect(copy.id).not.toBe(original.id)
+  expect(copy.rows).toBe(0)
+  const todo = copy.chapters[0].sections[0].todos[1]
+  expect(todo.done).toBe(false)
+  expect(todo.counter?.value).toBe(0)
+  expect(todo.id).not.toBe('reihen')
+  expect(original.chapters[0].sections[0].todos[1].done).toBe(true)
 })

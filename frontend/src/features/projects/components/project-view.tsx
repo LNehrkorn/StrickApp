@@ -1,6 +1,6 @@
 import type { Project, Todo } from '@strickapp/shared/project'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -9,7 +9,15 @@ import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { db, newId, update } from '@/lib/db'
-import { type Change, count, currentChapter, editCounter, sidesOf, toggle } from '../utils/progress'
+import {
+  type Change,
+  count,
+  currentChapter,
+  duplicate,
+  editCounter,
+  sidesOf,
+  toggle,
+} from '../utils/progress'
 import { ChapterCard } from './chapter-card'
 import { ChapterForm, CounterForm, TitleForm, TodoForm } from './forms'
 import { ProgressBar } from './progress-bar'
@@ -155,7 +163,23 @@ export function ProjectView({ id }: { id: string }) {
           <Button
             variant="outline"
             size="lg"
-            className="mt-4 border-destructive text-destructive"
+            className="mt-4"
+            onClick={() => {
+              const copy = duplicate(project, newId)
+              db.projects.put(copy)
+              setEditing(false)
+              navigate(`/p/${copy.id}`)
+              toast.success('Kopie angelegt', {
+                description: 'Alle Haken und Zähler stehen wieder auf null.',
+              })
+            }}
+          >
+            <Copy aria-hidden /> Projekt duplizieren
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="border-destructive text-destructive"
             onClick={() => {
               removeWithUndo(`„${project.title}“`, (p) => {
                 p.deleted = true
