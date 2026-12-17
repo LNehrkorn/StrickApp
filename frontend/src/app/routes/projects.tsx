@@ -2,6 +2,7 @@ import { FileUp } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
+import { Photo } from '@/features/photos/components/photo'
 import { ProjectList } from '@/features/projects/components/project-list'
 
 export function ProjectsRoute() {
@@ -15,6 +16,7 @@ export function ProjectsRoute() {
         <YarnLine />
       </header>
       <ProjectList
+        cover={(p) => p.photos?.[0] && <Photo id={p.photos[0]} />}
         actions={
           <Button asChild variant="outline" size="lg" className="bg-card shadow-lg shadow-primary/20">
             <Link to="/import">

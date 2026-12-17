@@ -29,8 +29,14 @@ type Editing =
   | { kind: 'todo'; chapterId: string; sectionId: string; todoId?: string }
   | { kind: 'counter'; todo: Todo }
 
-// `actions`: Knöpfe anderer Funktionen (z. B. die Anleitung als PDF), eingesteckt in src/app.
-export function ProjectView({ id, actions }: { id: string; actions?: (project: Project) => ReactNode }) {
+type Props = {
+  id: string
+  // Teile anderer Funktionen (Anleitung als PDF, Fotos), eingesteckt in src/app.
+  actions?: (project: Project) => ReactNode
+  todoExtra?: (todo: Todo, editing: boolean, change: (mutate: (todo: Todo) => void) => void) => ReactNode
+}
+
+export function ProjectView({ id, actions, todoExtra }: Props) {
   const project = useLiveQuery(() => db.projects.get(id).then((p) => p ?? null), [id])
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<Editing>()
@@ -74,6 +80,15 @@ export function ProjectView({ id, actions }: { id: string; actions?: (project: P
   const chapterOf = (p: Project, chapterId: string) => p.chapters.find((c) => c.id === chapterId)
   const sectionOf = (p: Project, chapterId: string, sectionId: string) =>
     chapterOf(p, chapterId)?.sections.find((s) => s.id === sectionId)
+  // Liest frisch aus der Datenbank, weil die Änderung (z. B. ein Foto) erst später fertig sein kann.
+  const changeTodo = (todoId: string) => async (mutate: (todo: Todo) => void) => {
+    const fresh = await db.projects.get(id)
+    if (!fresh) return
+    update(fresh, (p) => {
+      const todo = p.chapters.flatMap((c) => c.sections.flatMap((s) => s.todos)).find((t) => t.id === todoId)
+      if (todo) mutate(todo)
+    })
+  }
   const removeTodo = (chapterId: string, sectionId: string, todoId: string) =>
     removeWithUndo('ToDo', (p) => {
       const section = sectionOf(p, chapterId, sectionId)
@@ -152,6 +167,7 @@ export function ProjectView({ id, actions }: { id: string; actions?: (project: P
               onEdit={() => setForm({ kind: 'todo', chapterId: chapter.id, sectionId, todoId: todo.id })}
               onEditCounter={() => setForm({ kind: 'counter', todo })}
               onDelete={() => removeTodo(chapter.id, sectionId, todo.id)}
+              extra={todoExtra?.(todo, editing, changeTodo(todo.id))}
             />
           )}
         />

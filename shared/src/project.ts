@@ -18,6 +18,7 @@ export const todoSchema = z.object({
   note: z.string().max(2000),
   done: z.boolean(),
   counter: counterSchema.optional(),
+  photos: z.array(z.uuid()).max(30).optional(), // IDs der Fotos; die Bilder liegen auf dem Gerät und in R2
 })
 
 export const sectionSchema = z.object({
@@ -44,6 +45,7 @@ export const projectSchema = z.object({
   chapters: z.array(chapterSchema),
   // Die Anleitung als PDF; die Datei selbst liegt auf dem Gerät und im Backend unter der Projekt-ID.
   pdf: z.object({ name: z.string().max(200) }).optional(),
+  photos: z.array(z.uuid()).max(30).optional(),
   // Gelöschte Projekte bleiben als Markierung, damit das Löschen auf alle Geräte synchronisiert wird.
   deleted: z.boolean().optional(),
 })

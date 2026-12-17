@@ -1,6 +1,7 @@
 import type { Todo } from '@strickapp/shared/project'
 import { SwipeAction } from 'antd-mobile'
 import { Minus, Pencil, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { counterLabel } from '../utils/progress'
@@ -16,9 +17,19 @@ type Props = {
   onEdit: () => void
   onEditCounter: () => void
   onDelete: () => void
+  extra?: ReactNode // z. B. Fotos zum Schritt, eingesteckt in src/app
 }
 
-export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onEditCounter, onDelete }: Props) {
+export function TodoItem({
+  todo,
+  editing,
+  onToggle,
+  onCount,
+  onEdit,
+  onEditCounter,
+  onDelete,
+  extra,
+}: Props) {
   const id = `todo-${todo.id}`
   const content = (
     <div className="bg-card py-3">
@@ -51,6 +62,7 @@ export function TodoItem({ todo, editing, onToggle, onCount, onEdit, onEditCount
           </Button>
         )}
       </div>
+      {extra && <div className="mt-2 ml-9 empty:hidden">{extra}</div>}
       {todo.counter && (
         <div className="mt-3 flex items-center gap-3 rounded-full bg-accent p-2">
           <Button

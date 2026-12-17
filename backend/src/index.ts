@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import type { Env } from './env'
 import { r2Repository } from './features/pdfs/repository'
 import { pdfRoutes } from './features/pdfs/routes'
+import { r2Repository as r2Photos } from './features/photos/repository'
+import { photoRoutes } from './features/photos/routes'
 import { d1Repository } from './features/sync/repository'
 import { syncRoutes } from './features/sync/routes'
 
@@ -15,6 +17,10 @@ app.route(
 app.route(
   '/pdfs',
   pdfRoutes((env) => r2Repository(env.PDFS)),
+)
+app.route(
+  '/photos',
+  photoRoutes((env) => r2Photos(env.PDFS)),
 )
 
 export default app

@@ -12,8 +12,12 @@ import { db, newId, update } from '@/lib/db'
 import { currentChapter, projectProgress, rowsLabel } from '../utils/progress'
 import { TitleForm } from './forms'
 
-// `actions` sind weitere Knöpfe neben „Neues Projekt“, z. B. der PDF-Import.
-export function ProjectList({ actions }: { actions?: ReactNode }) {
+type Props = {
+  actions?: ReactNode // weitere Knöpfe neben „Neues Projekt“, z. B. der PDF-Import
+  cover?: (project: Project) => ReactNode // Titelbild in der Fertig-Galerie
+}
+
+export function ProjectList({ actions, cover }: Props) {
   const projects = useLiveQuery(() =>
     db.projects
       .orderBy('updatedAt')
@@ -45,7 +49,7 @@ export function ProjectList({ actions }: { actions?: ReactNode }) {
         <p className="text-muted-foreground">Noch keine Projekte. Leg dein erstes Strickprojekt an.</p>
       )}
       <Group title="Auf den Nadeln" projects={projects.filter((p) => !finished(p))} />
-      <Group title="Abgekettet" projects={projects.filter(finished)} />
+      <Gallery projects={projects.filter(finished)} cover={cover} />
       <div className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex justify-center gap-3 px-4">
         {actions}
         <Button size="lg" className="px-6 shadow-lg shadow-primary/30" onClick={() => setCreating(true)}>
@@ -82,6 +86,36 @@ function Group({ title, projects }: { title: string; projects: Project[] }) {
             >
               <ProjectRow project={p} />
             </SwipeAction>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// Fertige Projekte als Bilderwand; ohne Foto steht dort das Knäuel.
+function Gallery({ projects, cover }: { projects: Project[]; cover?: Props['cover'] }) {
+  if (projects.length === 0) return null
+  return (
+    <section>
+      <h2 className="mb-2 px-4 text-sm font-bold tracking-wide text-muted-foreground uppercase">
+        Fertig-Galerie
+      </h2>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {projects.map((p) => (
+          <li key={p.id}>
+            <Link
+              to={`/p/${p.id}`}
+              className="block rounded-[1.5rem] border bg-card p-1.5 shadow-[0_8px_24px_-12px] shadow-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform motion-safe:active:scale-[0.97]"
+            >
+              <span className="grid aspect-square place-items-center overflow-hidden rounded-[1.125rem] bg-highlight-soft text-highlight-foreground [&>*]:size-full">
+                {cover?.(p) ?? <YarnIcon className="!size-12" />}
+              </span>
+              <span className="block truncate px-1.5 pt-2 font-bold text-foreground">{p.title}</span>
+              <span className="block truncate px-1.5 pb-1 text-sm text-muted-foreground tabular-nums">
+                {rowsLabel(p.rows)}
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
