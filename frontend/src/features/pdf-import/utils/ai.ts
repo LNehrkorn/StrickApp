@@ -85,3 +85,17 @@ export function applyPlan(chapters: DraftChapter[], plan: Plan): DraftChapter[] 
   if (rest.length) out.push(build('Weitere Hinweise', false, rest))
   return out.filter((c) => c.sections.length)
 }
+
+// Woran man sieht, dass die Regeln eine Anleitung nicht gut verstanden haben; nur dann fragt die App die KI.
+// Grenzen an echten Anleitungen gemessen: dort höchstens 12 Schritte pro Abschnitt und 142 Wörter pro Schritt.
+export function unsure(chapters: DraftChapter[]) {
+  const selected = chapters.filter((c) => c.selected)
+  const sections = selected.flatMap((c) => c.sections)
+  const todos = sections.flatMap((s) => s.todos)
+  return (
+    selected.length < 2 ||
+    !todos.some((t) => t.counter) ||
+    sections.some((s) => s.todos.length > 20) ||
+    todos.some((t) => `${t.text} ${t.note}`.split(/\s+/).length > 200)
+  )
+}

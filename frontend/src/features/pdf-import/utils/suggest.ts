@@ -329,7 +329,8 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
   const later = all
     .filter((l) => l.page > 1 && isHeading(l) && titleCase(l.text) !== guessTitle(all))
     .map((l) => l.size)
-  const cut = later.length ? Math.max(...later) + 1 : Math.max(...all.map((l) => l.size))
+  const biggest = Math.max(...all.map((l) => l.size))
+  const cut = later.length ? Math.max(...later) + 1 : biggest > body ? biggest : Number.POSITIVE_INFINITY
   // Der Titel steht oft auch auf der letzten Seite; er ist nirgends eine Überschrift.
   const title = guessTitle(all).toLowerCase()
   const lines = all.filter((l) => (l.page > 1 || l.size < cut) && titleCase(l.text).toLowerCase() !== title)
@@ -342,7 +343,11 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
 
   const chapters: (DraftChapter & { parts: Part[] })[] = []
   let inInstructions = !hasInstructions
-  for (const block of blocks(lines, body, heads)) {
+  const list = blocks(lines, body, heads)
+  // Ganz ohne Überschriften ginge sonst alles verloren; dann ist alles ein Kapitel.
+  if (!list.some((b) => b.kind === 'heading'))
+    list.unshift({ kind: 'heading', text: 'Anleitung', size: 0, x: 0 })
+  for (const block of list) {
     if (block.kind === 'heading') {
       const isPart = block.size === partSize
       if (isPart) inInstructions = !hasInstructions || instructions.test(block.text)

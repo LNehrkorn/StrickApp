@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPlan, outline } from './ai'
+import { applyPlan, outline, unsure } from './ai'
 import type { DraftChapter } from './suggest'
 
 const todo = (text: string, target?: number) => ({
@@ -70,5 +70,27 @@ describe('applyPlan', () => {
       'Garn',
       'Runden stricken',
     ])
+  })
+})
+
+describe('unsure', () => {
+  const knit = (todos: ReturnType<typeof todo>[]): DraftChapter => ({
+    id: 'k',
+    title: 'Teil',
+    rows: 0,
+    selected: true,
+    text: '',
+    sections: [{ id: 's', title: '', todos }],
+  })
+
+  it('vertraut einem Ergebnis mit Kapiteln und Zählern', () => {
+    expect(unsure([knit([todo('a', 10)]), knit([todo('b')])])).toBe(false)
+  })
+
+  it('zweifelt bei nur einem Kapitel, ohne Zähler, zu vielen oder zu langen Schritten', () => {
+    expect(unsure([knit([todo('a', 10)])])).toBe(true)
+    expect(unsure([knit([todo('a')]), knit([todo('b')])])).toBe(true)
+    expect(unsure([knit(Array.from({ length: 21 }, (_, i) => todo(`s${i}`, 4))), knit([])])).toBe(true)
+    expect(unsure([knit([todo('wort '.repeat(201), 4)]), knit([])])).toBe(true)
   })
 })
