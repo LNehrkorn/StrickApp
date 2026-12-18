@@ -46,7 +46,7 @@ app.route(
             { role: 'system', content: system },
             { role: 'user', content: user },
           ],
-          reasoning: { effort: 'medium' },
+          reasoning: { effort: 'low' },
         } as never,
       ),
     (env) => d1Usage(env.DB),

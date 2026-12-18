@@ -286,7 +286,9 @@ export function textLines(lines: Line[]) {
 }
 
 // Erwartet `textLines`, schon auf die gewählten Spalten reduziert.
-type Part = { title: string; texts: string[] }
+export type Part = { title: string; texts: string[] }
+// Kapitel, wie sie in der PDF stehen, noch ohne gewählte Größe; daraus werden ToDos, sobald die Größe feststeht.
+export type Skeleton = { title: string; selected: boolean; parts: Part[] }
 
 // Was vor und nach zwei Spalten steht, gilt für beide: die Einleitung („… wie folgt:“)
 // und die Wiederholung danach („Stricke Reihe 1-4 zwei Mal“).
@@ -320,7 +322,9 @@ const info =
 const knits =
   /strick|schlag|nimm|nehm|kett|wiederhol|arbeit|hebe|näh|spann|häkel|knit|purl|cast on|bind off|work|repeat|pick up|sew|weave|block|\b[kp]\d+\b|\d+\s*(M|Maschen|sts|stitches)\b/i
 
-export function suggest(all: Line[], size?: Size): DraftChapter[] {
+export const suggest = (all: Line[], size?: Size) => finish(skeleton(all), size)
+
+export function skeleton(all: Line[]): Skeleton[] {
   const body = bodySize(all)
   const heads = headingsOf(all, body)
   const isHeading = (l: Line) => heads.has(l)
@@ -334,14 +338,13 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
   // Der Titel steht oft auch auf der letzten Seite; er ist nirgends eine Überschrift.
   const title = guessTitle(all).toLowerCase()
   const lines = all.filter((l) => (l.page > 1 || l.size < cut) && titleCase(l.text).toLowerCase() !== title)
-  const resolve = (t: string) => (size ? resolveSizes(t, size.count, size.index) : t)
   const headingSizes = [...new Set(lines.filter((l) => isHeading(l)).map((l) => l.size))]
   const partSize = headingSizes.length > 1 ? Math.max(...headingSizes) : Number.POSITIVE_INFINITY
   // Gibt es einen Teil „Anleitung“, sind nur dessen Kapitel vorausgewählt.
   const instructions = /^(strick)?(anleitung|instructions|pattern|directions)$/i
   const hasInstructions = lines.some((l) => l.size === partSize && isHeading(l) && instructions.test(l.text))
 
-  const chapters: (DraftChapter & { parts: Part[] })[] = []
+  const chapters: Skeleton[] = []
   let inInstructions = !hasInstructions
   const list = blocks(lines, body, heads)
   // Ganz ohne Überschriften ginge sonst alles verloren; dann ist alles ein Kapitel.
@@ -352,12 +355,8 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
       const isPart = block.size === partSize
       if (isPart) inInstructions = !hasInstructions || instructions.test(block.text)
       chapters.push({
-        id: newId(),
         title: titleCase(block.text).slice(0, 120),
-        rows: 0,
-        sections: [],
         selected: inInstructions && (!isPart || !hasInstructions) && !info.test(block.text),
-        text: '',
         parts: [{ title: '', texts: [] }],
       })
       continue
@@ -365,19 +364,30 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
     const chapter = chapters.at(-1)
     if (!chapter) continue
     if (block.kind === 'section') chapter.parts.push({ title: block.text, texts: [] })
-    else chapter.parts.at(-1)?.texts.push(resolve(block.text))
+    else chapter.parts.at(-1)?.texts.push(block.text)
   }
 
   for (const c of chapters) shareWithColumns(c.parts)
+  return chapters
+}
+
+// Setzt die gewählte Größe ein und macht aus den Absätzen ToDos.
+export function finish(chapters: Skeleton[], size?: Size): DraftChapter[] {
+  const resolve = (t: string) => (size ? resolveSizes(t, size.count, size.index) : t)
   // Eine Überschrift ohne Text darunter („START“ vor „Rückseite“) ist kein Kapitel.
   return chapters
     .filter((c) => c.parts.some((p) => p.texts.length))
-    .map(({ parts, ...chapter }) => ({
-      ...chapter,
-      selected: chapter.selected && parts.some((p) => p.texts.some((t) => knits.test(t))),
-      text: parts.flatMap(({ title, texts }) => (title ? [title, ...texts] : texts)).join('\n\n'),
-      sections: parts
-        .map(({ title, texts }) => ({ id: newId(), title: title.slice(0, 120), todos: todosOf(texts) }))
-        .filter((s, i) => s.todos.length || i === 0),
-    }))
+    .map(({ title, selected, parts }) => {
+      const resolved = parts.map((p) => ({ title: p.title, texts: p.texts.map(resolve) }))
+      return {
+        id: newId(),
+        title,
+        rows: 0,
+        selected: selected && resolved.some((p) => p.texts.some((t) => knits.test(t))),
+        text: resolved.flatMap((p) => (p.title ? [p.title, ...p.texts] : p.texts)).join('\n\n'),
+        sections: resolved
+          .map((p) => ({ id: newId(), title: p.title.slice(0, 120), todos: todosOf(p.texts) }))
+          .filter((sec, i) => sec.todos.length || i === 0),
+      }
+    })
 }

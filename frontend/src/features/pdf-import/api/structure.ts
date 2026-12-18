@@ -1,5 +1,5 @@
-import { applyPlan, outline, type Plan } from '../utils/ai'
-import type { DraftChapter } from '../utils/suggest'
+import { outline, type Plan } from '../utils/ai'
+import type { Skeleton } from '../utils/suggest'
 
 export type AiQuota = { left: number; limit: number }
 
@@ -9,13 +9,12 @@ export async function aiQuota(): Promise<AiQuota | undefined> {
   return res?.ok ? res.json() : undefined
 }
 
-export async function structureWithAi(chapters: DraftChapter[]) {
+export async function planWithAi(head: string, chapters: Skeleton[]) {
   const res = await fetch('/api/structure', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ outline: outline(chapters).slice(0, 60000) }),
+    body: JSON.stringify({ outline: outline(head, chapters).slice(0, 60000) }),
   })
   if (!res.ok) throw new Error(`KI-Erkennung fehlgeschlagen (${res.status})`)
-  const { plan } = (await res.json()) as { plan: Plan }
-  return applyPlan(chapters, plan)
+  return ((await res.json()) as { plan: Plan }).plan
 }
