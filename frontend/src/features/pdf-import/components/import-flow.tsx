@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { db, newId } from '@/lib/db'
+import { type AiQuota, aiQuota, structureWithAi } from '../api/structure'
 import { uploadPending } from '../api/upload'
 import { type DraftChapter, suggest, textLines } from '../utils/suggest'
 import { arrangeVariants } from '../utils/variants'
@@ -12,8 +14,32 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
   const [picked, setPicked] = useState<Picked>()
   const [setup, setSetup] = useState<Setup>()
   const [chapters, setChapters] = useState<DraftChapter[]>([])
+  const [quota, setQuota] = useState<AiQuota>()
+  const [thinking, setThinking] = useState(false)
+  const [byAi, setByAi] = useState(false)
 
-  if (!picked) return <PickStep onPicked={setPicked} />
+  useEffect(() => {
+    aiQuota().then(setQuota)
+  }, [])
+
+  // Die KI ordnet nur die gelesenen Schritte neu; klappt das nicht, bleibt der Vorschlag der App.
+  const recognize = async (ruled: DraftChapter[]) => {
+    setChapters(ruled)
+    setByAi(false)
+    if (!quota?.left) return
+    setThinking(true)
+    try {
+      setChapters(await structureWithAi(ruled))
+      setByAi(true)
+      setQuota({ ...quota, left: quota.left - 1 })
+    } catch {
+      aiQuota().then(setQuota)
+      toast('Die KI hat gerade keine Zeit', { description: 'Die App hat die Anleitung selbst gelesen.' })
+    }
+    setThinking(false)
+  }
+
+  if (!picked || thinking) return <PickStep onPicked={setPicked} quota={quota} thinking={thinking} />
 
   if (!setup)
     return (
@@ -22,7 +48,7 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
         fileName={picked.file.name}
         onNext={(s) => {
           setSetup(s)
-          setChapters(suggest(arrangeVariants(textLines(picked.lines)), s.size))
+          recognize(suggest(arrangeVariants(textLines(picked.lines)), s.size))
         }}
       />
     )
@@ -49,7 +75,9 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
   return (
     <PreviewStep
       title={setup.title}
-      subtitle={[setup.sizeLabel && `Größe ${setup.sizeLabel}`].filter(Boolean).join(' · ')}
+      subtitle={[setup.sizeLabel && `Größe ${setup.sizeLabel}`, byAi && 'mit KI erkannt']
+        .filter(Boolean)
+        .join(' · ')}
       chapters={chapters}
       onChange={setChapters}
       onBack={() => setSetup(undefined)}
