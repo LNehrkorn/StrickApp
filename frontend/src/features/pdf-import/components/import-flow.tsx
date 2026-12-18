@@ -28,15 +28,17 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
   // Die KI läuft, während man die Größe wählt; ist das Limit erreicht oder klappt es nicht, liest die App selbst.
   const read = async (p: Picked) => {
     setPicked(p)
-    if (!quota?.left) return
+    // Ist die Anzeige noch nicht geladen (langsames Netz), jetzt nachfragen, statt ohne KI weiterzumachen.
     setPlan('pending')
+    const known = quota ?? (await aiQuota())
+    if (!known?.left) return setPlan(undefined)
     const head = p.lines
       .filter((l) => l.page <= 2)
       .map((l) => l.text)
       .join('\n')
     try {
       setPlan(await planWithAi(head, skeleton(arrangeVariants(textLines(p.lines)))))
-      setQuota({ ...quota, left: quota.left - 1 })
+      setQuota({ ...known, left: known.left - 1 })
     } catch {
       setPlan(undefined)
       aiQuota().then(setQuota)
