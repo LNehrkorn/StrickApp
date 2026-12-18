@@ -51,4 +51,14 @@ describe('Vorschlag aus der PDF', () => {
     expect([left.title, left.todos[0].note]).toEqual(['Teil links', 'Reihe 1 (Hin-R): Zun, 2 re.'])
     expect([right.title, right.todos[0].note]).toEqual(['Teil rechts', 'Reihe 1 (Hin-R): 2 re, Zun.'])
   })
+
+  it('verliert ohne Überschriften keinen Text', () => {
+    const plain: Line[] = [
+      ['Einfacher Schal', 1, 60, 750, 20],
+      ['Schlage 20 M an.', 1, 60, 700, 10],
+      ['Stricke 10 Reihen glatt rechts.', 1, 60, 680, 10],
+    ].map(([text, page, x, y, size]) => ({ text, page, x, y, size }) as Line)
+    const [only] = suggest(plain)
+    expect([only.title, only.selected, only.sections[0].todos.length]).toEqual(['Anleitung', true, 2])
+  })
 })

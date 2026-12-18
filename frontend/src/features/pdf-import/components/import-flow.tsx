@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { db, newId } from '@/lib/db'
 import { type AiQuota, aiQuota, structureWithAi } from '../api/structure'
 import { uploadPending } from '../api/upload'
+import { unsure } from '../utils/ai'
 import { type DraftChapter, suggest, textLines } from '../utils/suggest'
 import { arrangeVariants } from '../utils/variants'
 import { type Picked, PickStep } from './pick-step'
@@ -22,11 +23,11 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
     aiQuota().then(setQuota)
   }, [])
 
-  // Die KI ordnet nur die gelesenen Schritte neu; klappt das nicht, bleibt der Vorschlag der App.
+  // Nur wenn die Regeln unsicher sind, ordnet die KI die gelesenen Schritte neu; klappt das nicht, bleibt der Vorschlag der App.
   const recognize = async (ruled: DraftChapter[]) => {
     setChapters(ruled)
     setByAi(false)
-    if (!quota?.left) return
+    if (!quota?.left || !unsure(ruled)) return
     setThinking(true)
     try {
       setChapters(await structureWithAi(ruled))
