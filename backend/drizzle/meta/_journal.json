@@ -15,6 +15,13 @@
       "when": 1797589075781,
       "tag": "0001_technik",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797595580502,
+      "tag": "0002_ki_zaehler",
+      "breakpoints": true
     }
   ]
 }

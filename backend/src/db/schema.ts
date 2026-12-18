@@ -18,3 +18,9 @@ export const projects = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.space, t.id] })],
 )
+
+// Wie oft die KI-Erkennung an einem Tag (UTC, wie das Gratis-Kontingent von Workers AI) lief.
+export const aiUsage = sqliteTable('ai_usage', {
+  day: text('day').primaryKey(),
+  count: integer('count').notNull(),
+})
