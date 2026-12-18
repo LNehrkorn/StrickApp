@@ -1,16 +1,18 @@
 // Größenangaben in Anleitungen, je Größe ein Wert:
-// „34 (34) 35 (35)“, „88 (96, 104)“, „40 [44, 48]“ oder „52/56/60“.
-const num = String.raw`\d+(?:[.,]\d+)?`
-const group = (t: string) => String.raw`[([]\s*${t}(?:\s*[,;]\s*${t})*\s*[)\]]`
+// „34 (34) 35 (35)“, „88 (96, 104)“, „40 [44: 48]“, „52/56/60“, auch Spannen wie „250-300 (300) 350“.
+const num = String.raw`\d+(?:[.,]\d+)?(?:[-–]\d+(?:[.,]\d+)?)?`
+const group = (t: string) => String.raw`[([]\s*${t}(?:\s*[,;:]\s*${t})*\s*[)\]]`
 const seriesOf = (t: string, slash: boolean) =>
   new RegExp(
     String.raw`${t}(?:\s*${group(t)}(?:\s*${t})?)+${slash ? String.raw`|${t}(?:\s*/\s*${t})+` : ''}`,
     'g',
   )
-const series = seriesOf(num, true)
+// Auch Ordnungszahlen: „in jeder 14. (14.) 12. Runde“.
+const series = seriesOf(String.raw`${num}\.?`, true)
 const numbers = (match: string) => match.match(new RegExp(num, 'g')) ?? []
-// Größennamen dürfen auch „36/37“ oder Buchstaben sein: „XS (S, M, L, XL)“.
-const label = String.raw`(?:\d+/\d+|${num}|\d?X{0,3}[SML])\b`
+// Größennamen dürfen auch „36/37“ oder Buchstaben sein: „XS (S, M, L, XL)“, „XS/S (M/L) XL/XXL“, „2XL“.
+const letter = String.raw`\d?X{0,3}[SML]`
+const label = String.raw`(?:\d+/\d+|${num}|${letter}(?:/${letter})?)\b`
 const labels = seriesOf(label, false)
 
 export type SizeList = { label: string; sizes: string[] }
@@ -41,7 +43,7 @@ export function findSizeLists(lines: string[]): SizeList[] {
       .map((part) => part.replace(/\S*(gr(ö|oe)(ß|ss)e|sizes?)\S*/gi, '').trim())
       .filter(Boolean)
       .at(-1)
-    lists.push({ label: name || 'Größe', sizes })
+    lists.push({ label: name || (lists.length ? 'Maß' : 'Größe'), sizes })
   }
   return lists.length ? lists : guessSizeCount(lines)
 }
@@ -62,5 +64,5 @@ function guessSizeCount(lines: string[]): SizeList[] {
 export const resolveSizes = (text: string, count: number, index: number) =>
   text.replace(series, (match) => {
     const values = numbers(match)
-    return values.length === count ? values[index] : match
+    return values.length === count ? values[index] + (/\d\.(\s|[)\]]|$)/.test(match) ? '.' : '') : match
   })

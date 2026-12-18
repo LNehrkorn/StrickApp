@@ -26,7 +26,8 @@ async function read(name: string) {
 async function importPdf(name: string, sizeIndex: number) {
   const all = await read(name)
   const lines = textLines(all)
-  const sizes = findSizeLists(lines.map((l) => l.text))
+  // Größen stehen oft klein auf dem Titelblatt, deshalb aus allen Zeilen.
+  const sizes = findSizeLists(all.map((l) => l.text))
   const count = sizes[0]?.sizes.length ?? 0
   const chapters = suggest(arrangeVariants(lines), {
     count,
@@ -109,6 +110,44 @@ describe('PDF-Import mit verschiedenen Anleitungen', () => {
           'Kontrolle: Es sollten nun 105 Reihen gestrickt sein.',
         ],
       },
+    ])
+  })
+
+  it('Pullover mit fetten Überschriften in Textgröße: „XXS (XS) S“, „1. Reihe (Hin-R):“, „obenstehende 2 Runden 12 Mal“', async () => {
+    const sweater = await importPdf('pullover-fett.pdf', 1)
+    expect(sweater.title).toBe('Beispiel Pullover')
+    expect(sweater.sizes.map((s) => s.sizes.join(' '))).toEqual(['XXS XS S M L', '90 96 102 108 114'])
+    expect(sweater.chapters).toEqual([
+      {
+        title: 'Rückenteil',
+        todos: [
+          'Schlage 86 M an.',
+          'Stricke diese 2 Reihen insgesamt 4 Mal (= 94 M). [8 Reihen]',
+          'Stricke 10 Reihen glatt rechts. [10 Reihen]',
+        ],
+      },
+      {
+        title: 'Ärmel',
+        todos: [
+          'Nimm 54 M rund um den Armausschnitt auf.',
+          'Stricke obenstehende 2 Runden 12 Mal. [24 Runden]',
+          'Stricke glatt rechts, bis der Ärmel in jeder 8. Runde abgenommen hat.',
+        ],
+      },
+      {
+        title: 'Fertigstellung',
+        todos: ['Vernähe alle Fäden und spanne den Pullover.', 'Danke fürs Stricken!'],
+      },
+    ])
+  })
+
+  it('Jacke im Querformat: zwei Spalten, „XS/S (M/L) XL/XXL“, „1. R (Hin-R):“, „1.-4. Rd:“', async () => {
+    const jacket = await importPdf('jacke-quer.pdf', 2)
+    expect(jacket.sizes[0].sizes).toEqual(['XS/S', 'M/L', 'XL/XXL'])
+    expect(jacket.chapters).toEqual([
+      { title: 'Rücken', todos: ['Schlage 62 M an und stricke 24 cm glatt rechts.'] },
+      { title: 'Saum', todos: ['Reihen 1–3 [3 Reihen]'] },
+      { title: 'Ärmel', todos: ['Nimm 48 M auf.', 'Runden 1–5 [5 Runden]'] },
     ])
   })
 })

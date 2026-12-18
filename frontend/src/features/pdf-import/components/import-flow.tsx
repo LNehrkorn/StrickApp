@@ -13,7 +13,7 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
   const [setup, setSetup] = useState<Setup>()
   const [chapters, setChapters] = useState<DraftChapter[]>([])
 
-  if (!picked) return <PickStep onPicked={(p) => setPicked({ ...p, lines: textLines(p.lines) })} />
+  if (!picked) return <PickStep onPicked={setPicked} />
 
   if (!setup)
     return (
@@ -22,7 +22,7 @@ export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) 
         fileName={picked.file.name}
         onNext={(s) => {
           setSetup(s)
-          setChapters(suggest(arrangeVariants(picked.lines), s.size))
+          setChapters(suggest(arrangeVariants(textLines(picked.lines)), s.size))
         }}
       />
     )
