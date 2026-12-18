@@ -4,7 +4,12 @@ import type { DraftChapter } from './suggest'
 
 // Was die KI auf dem Server zurückgibt: Kapitel aus Schritt-Nummern und korrigierte Reihenzahlen.
 export type Plan = {
-  chapters: { title: string; knit: boolean; steps: number[] }[]
+  chapters: {
+    title: string
+    knit: boolean
+    steps?: number[]
+    sections?: { title: string; steps: number[] }[]
+  }[]
   rows?: Record<string, number>
 }
 
@@ -68,19 +73,28 @@ export function applyPlan(chapters: DraftChapter[], plan: Plan): DraftChapter[] 
       text: [...new Set(picked.map((s) => s.text))].join('\n\n'),
     }
   }
-  const out = plan.chapters.map((c) => {
-    const picked = c.steps.flatMap((n) => {
-      const step = all[n - 1]
-      if (!step || used.has(n)) return []
-      used.add(n)
-      const rows = plan.rows?.[n]
-      if (rows === undefined) return [step]
-      const { counter: _, ...todo } = step.todo
-      const fixed = counter(step.todo, rows)
-      return [{ ...step, todo: fixed ? { ...todo, counter: fixed } : todo }]
-    })
-    return build(c.title, c.knit, picked)
-  })
+  const pick = (n: number): Step[] => {
+    const step = all[n - 1]
+    if (!step || used.has(n)) return []
+    used.add(n)
+    const rows = plan.rows?.[n]
+    if (rows === undefined) return [step]
+    const { counter: _, ...todo } = step.todo
+    const fixed = counter(step.todo, rows)
+    return [{ ...step, todo: fixed ? { ...todo, counter: fixed } : todo }]
+  }
+  // Abschnitte der KI („Links“/„Rechts“) ersetzen die gelesenen; ohne sie bleiben die der App.
+  const out = plan.chapters.map((c) =>
+    build(
+      c.title,
+      c.knit,
+      c.sections
+        ? c.sections.flatMap((s) =>
+            s.steps.flatMap(pick).map((step) => ({ ...step, section: s.title.slice(0, 120) })),
+          )
+        : (c.steps ?? []).flatMap(pick),
+    ),
+  )
   const rest = all.filter((_, i) => !used.has(i + 1))
   if (rest.length) out.push(build('Weitere Hinweise', false, rest))
   return out.filter((c) => c.sections.length)
