@@ -72,3 +72,24 @@ describe('applyPlan', () => {
     ])
   })
 })
+
+describe('applyPlan mit Abschnitten', () => {
+  it('übernimmt Links/Rechts der KI als Abschnitte', () => {
+    const [socke] = applyPlan(chapters, {
+      chapters: [
+        {
+          title: 'Socke',
+          knit: true,
+          sections: [
+            { title: 'Links', steps: [1, 2] },
+            { title: 'Rechts', steps: [3] },
+          ],
+        },
+      ],
+    })
+    expect(socke.sections.map((s) => [s.title, s.todos.map((t) => t.text)])).toEqual([
+      ['Links', ['Anschlag', 'Bündchen']],
+      ['Rechts', ['Runden stricken']],
+    ])
+  })
+})
