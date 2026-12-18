@@ -1,4 +1,5 @@
 import type { Project } from '@strickapp/shared/project'
+import type { StashYarn } from '@strickapp/shared/stash'
 import type { Technique } from '@strickapp/shared/technique'
 import Dexie, { type EntityTable } from 'dexie'
 
@@ -13,12 +14,14 @@ export const db = new Dexie('strickapp') as Dexie & {
   pdfs: EntityTable<PdfFile, 'id'>
   photos: EntityTable<PhotoFile, 'id'>
   techniques: EntityTable<Technique, 'id'>
+  stash: EntityTable<StashYarn, 'id'>
 }
 
 db.version(1).stores({ projects: 'id, updatedAt' })
 db.version(2).stores({ pdfs: 'id' })
 db.version(3).stores({ photos: 'id' })
 db.version(4).stores({ techniques: 'id, updatedAt' })
+db.version(5).stores({ stash: 'id, updatedAt' })
 
 export const newId = () => crypto.randomUUID()
 

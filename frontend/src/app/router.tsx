@@ -6,6 +6,7 @@ import { startSync } from '@/features/sync/sync'
 import { ImportRoute } from './routes/import'
 import { ProjectRoute } from './routes/project'
 import { ProjectsRoute } from './routes/projects'
+import { StashRoute } from './routes/stash'
 import { TechniquesRoute } from './routes/techniques'
 
 startSync()
@@ -17,6 +18,7 @@ const router = createBrowserRouter([
   { path: '/p/:id', element: <ProjectRoute /> },
   { path: '/import', element: <ImportRoute /> },
   { path: '/techniken', element: <TechniquesRoute /> },
+  { path: '/garn', element: <StashRoute /> },
 ])
 
 export function AppRouter() {

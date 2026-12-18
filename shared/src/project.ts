@@ -55,6 +55,7 @@ export const projectSchema = z.object({
       skeins: z.number().min(0).max(999), // vorhanden
       used: z.number().min(0).max(999), // schon verbraucht
       metersPerSkein: z.number().int().min(1).max(9999).optional(),
+      stashId: z.uuid().optional(), // Garn aus „Mein Garn“
     })
     .optional(),
   // Gelöschte Projekte bleiben als Markierung, damit das Löschen auf alle Geräte synchronisiert wird.

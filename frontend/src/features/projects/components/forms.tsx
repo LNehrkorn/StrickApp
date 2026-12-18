@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { db, newId } from '@/lib/db'
+import { usedOf } from '@/lib/stash'
 
 type FormProps<T> = {
   value?: T
@@ -206,29 +207,73 @@ function CheckField({
 }
 
 export function YarnForm({ value, onSave, onDelete, onClose }: FormProps<Yarn>) {
+  const stash = useLiveQuery(() => db.stash.filter((y) => !y.deleted).toArray(), []) ?? []
+  const projects = useLiveQuery(() => db.projects.toArray(), []) ?? []
   return (
     <EditDrawer
       title="Garn-Tracker"
       onClose={onClose}
       onDelete={onDelete}
-      onSubmit={(d) =>
+      onSubmit={(d) => {
+        // Garn aus dem Vorrat bringt Name, Farbe und Lauflänge mit.
+        const picked = stash.find((y) => y.id === d.get('stashId'))
         onSave({
-          name: text(d, 'name'),
-          color: text(d, 'color'),
+          name: picked?.name ?? text(d, 'name'),
+          color: picked?.color ?? text(d, 'color'),
           skeins: Number(d.get('skeins')) || 0,
           used: value?.used ?? 0,
-          metersPerSkein: optionalNumber(d, 'metersPerSkein'),
+          metersPerSkein: picked?.metersPerSkein ?? optionalNumber(d, 'metersPerSkein'),
+          stashId: picked?.id,
         })
-      }
+      }}
     >
+      {stash.length > 0 && (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1.5 text-sm font-medium">Garn aus deinem Vorrat</legend>
+          {[undefined, ...stash].map((y) => (
+            <label
+              key={y?.id ?? 'eigenes'}
+              className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border-2 bg-card px-3.5 has-checked:border-primary has-checked:bg-accent"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <input
+                  type="radio"
+                  name="stashId"
+                  value={y?.id ?? ''}
+                  defaultChecked={(value?.stashId ?? undefined) === y?.id}
+                  className="size-5 accent-primary"
+                />
+                <span className="truncate">
+                  {y ? [y.name, y.color].filter(Boolean).join(' · ') : 'Anderes Garn'}
+                </span>
+              </span>
+              {y && (
+                <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                  {Math.max(0, y.skeins - usedOf(y.id, projects)).toLocaleString('de-DE')} frei
+                </span>
+              )}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Garn">
-          <Input name="name" defaultValue={value?.name} maxLength={80} autoComplete="off" />
+        <Field label="Garn (wenn nicht aus dem Vorrat)">
+          <Input
+            name="name"
+            defaultValue={value?.stashId ? '' : value?.name}
+            maxLength={80}
+            autoComplete="off"
+          />
         </Field>
         <Field label="Farbe">
-          <Input name="color" defaultValue={value?.color} maxLength={80} autoComplete="off" />
+          <Input
+            name="color"
+            defaultValue={value?.stashId ? '' : value?.color}
+            maxLength={80}
+            autoComplete="off"
+          />
         </Field>
-        <Field label="Knäuel da">
+        <Field label="Knäuel für dieses Projekt">
           <Input
             name="skeins"
             type="number"
