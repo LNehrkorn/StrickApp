@@ -25,11 +25,12 @@ export function ProjectList({ actions, cover }: Props) {
       .filter((p) => !p.deleted)
       .toArray(),
   )
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState<'open' | 'finished'>()
   const navigate = useNavigate()
 
   const create = async (title: string) => {
     const now = Date.now()
+    const done = creating === 'finished'
     const id = await db.projects.add({
       id: newId(),
       title,
@@ -37,27 +38,34 @@ export function ProjectList({ actions, cover }: Props) {
       updatedAt: now,
       rows: 0,
       chapters: [],
+      finished: done || undefined,
     })
     navigate(`/p/${id}`)
+    if (done) toast.success('In der Fertig-Galerie', { description: 'Füge oben mit „Foto“ Bilder hinzu.' })
   }
 
   if (projects === undefined) return null
-  const finished = (p: Project) => p.chapters.length > 0 && !currentChapter(p)
+  const finished = (p: Project) => !!p.finished || (p.chapters.length > 0 && !currentChapter(p))
   return (
     <div className="grid gap-6 pb-28">
       {projects.length === 0 && (
         <p className="text-muted-foreground">Noch keine Projekte. Leg dein erstes Strickprojekt an.</p>
       )}
       <Group title="Auf den Nadeln" projects={projects.filter((p) => !finished(p))} />
-      <Gallery projects={projects.filter(finished)} cover={cover} />
+      <Gallery projects={projects.filter(finished)} cover={cover} onAdd={() => setCreating('finished')} />
       <div className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex justify-center gap-3 px-4">
         {actions}
-        <Button size="lg" className="px-6 shadow-lg shadow-primary/30" onClick={() => setCreating(true)}>
+        <Button size="lg" className="px-6 shadow-lg shadow-primary/30" onClick={() => setCreating('open')}>
           <Plus aria-hidden /> Neues Projekt
         </Button>
       </div>
       {creating && (
-        <TitleForm heading="Neues Projekt" label="Name" onSave={create} onClose={() => setCreating(false)} />
+        <TitleForm
+          heading={creating === 'finished' ? 'Fertiges Projekt eintragen' : 'Neues Projekt'}
+          label="Name"
+          onSave={create}
+          onClose={() => setCreating(undefined)}
+        />
       )}
     </div>
   )
@@ -94,8 +102,16 @@ function Group({ title, projects }: { title: string; projects: Project[] }) {
 }
 
 // Fertige Projekte als Bilderwand; ohne Foto steht dort das Knäuel.
-function Gallery({ projects, cover }: { projects: Project[]; cover?: Props['cover'] }) {
-  if (projects.length === 0) return null
+// Die Kachel zum Eintragen steht immer da, damit auch Projekte von vor der App hineinpassen.
+function Gallery({
+  projects,
+  cover,
+  onAdd,
+}: {
+  projects: Project[]
+  cover?: Props['cover']
+  onAdd: () => void
+}) {
   return (
     <section>
       <h2 className="mb-2 px-4 text-sm font-bold tracking-wide text-muted-foreground uppercase">
@@ -113,11 +129,21 @@ function Gallery({ projects, cover }: { projects: Project[]; cover?: Props['cove
               </span>
               <span className="block truncate px-1.5 pt-2 font-bold text-foreground">{p.title}</span>
               <span className="block truncate px-1.5 pb-1 text-sm text-muted-foreground tabular-nums">
-                {rowsLabel(p.rows)}
+                {p.rows > 0 ? rowsLabel(p.rows) : 'fertig'}
               </span>
             </Link>
           </li>
         ))}
+        <li>
+          <button
+            type="button"
+            onClick={onAdd}
+            className="grid size-full min-h-40 place-content-center justify-items-center gap-2 rounded-[1.5rem] border-2 border-dashed border-seam bg-card/60 p-3 text-center font-bold text-primary motion-safe:transition-transform motion-safe:active:scale-[0.97]"
+          >
+            <Plus aria-hidden className="size-7" />
+            Fertiges Projekt eintragen
+          </button>
+        </li>
       </ul>
     </section>
   )

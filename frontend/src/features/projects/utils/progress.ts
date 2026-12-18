@@ -136,6 +136,7 @@ export function duplicate(project: Project, newId: () => string): Project {
     rows: 0,
     deleted: undefined,
     photos: undefined, // die Kopie ist ein neuer Anlauf mit eigenen Fotos
+    finished: undefined,
     chapters: project.chapters.map((c) => ({
       ...c,
       id: newId(),

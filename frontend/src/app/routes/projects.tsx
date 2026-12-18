@@ -17,7 +17,7 @@ function Tile({ to, icon, title, sub }: { to: string; icon: ReactNode; title: st
       className="grid min-w-0 flex-1 gap-1 rounded-[1.5rem] text-foreground border bg-card p-3.5 shadow-[0_8px_24px_-12px] shadow-primary/30 outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform motion-safe:active:scale-[0.97]"
     >
       <span className="mb-1 grid size-10 place-items-center rounded-xl bg-accent text-primary">{icon}</span>
-      <span className="truncate font-bold">{title}</span>
+      <span className="truncate font-bold text-foreground">{title}</span>
       <span className="truncate text-sm text-muted-foreground tabular-nums">{sub}</span>
     </Link>
   )

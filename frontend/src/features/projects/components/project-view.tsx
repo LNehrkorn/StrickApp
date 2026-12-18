@@ -121,7 +121,7 @@ export function ProjectView({ id, actions, todoExtra }: Props) {
 
       {/* Bleibt beim Scrollen oben: Gesamtstand und welche Seite gerade dran ist. */}
       <div className="sticky top-0 z-10 -mx-4 grid gap-2 bg-background/85 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md sm:-mx-8 sm:px-8">
-        <ProgressBar project={project} />
+        {!(project.finished && project.chapters.length === 0) && <ProgressBar project={project} />}
         {sides.length > 1 && (
           <div
             role="tablist"
@@ -144,7 +144,7 @@ export function ProjectView({ id, actions, todoExtra }: Props) {
         )}
       </div>
 
-      {project.chapters.length === 0 && !editing && (
+      {project.chapters.length === 0 && !editing && !project.finished && (
         <p className="text-muted-foreground">
           Noch keine Kapitel. Tippe auf „Bearbeiten“, um die Anleitung anzulegen.
         </p>

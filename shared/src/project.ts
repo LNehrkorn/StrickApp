@@ -58,6 +58,8 @@ export const projectSchema = z.object({
       stashId: z.uuid().optional(), // Garn aus „Mein Garn“
     })
     .optional(),
+  // Fertig ohne Anleitung, z. B. ein Projekt von vor der App; steht direkt in der Fertig-Galerie.
+  finished: z.boolean().optional(),
   // Gelöschte Projekte bleiben als Markierung, damit das Löschen auf alle Geräte synchronisiert wird.
   deleted: z.boolean().optional(),
 })
