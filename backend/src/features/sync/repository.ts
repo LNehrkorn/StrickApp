@@ -2,7 +2,7 @@ import { and, eq, gte } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { projects } from '../../db/schema'
 
-export type Kind = 'project' | 'technique'
+export type Kind = 'project' | 'technique' | 'yarn'
 export type Item = { id: string; updatedAt: number }
 
 export type SyncRepository = {
