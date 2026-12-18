@@ -4,19 +4,28 @@ import { Field } from '@/components/edit-drawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Line } from '../utils/lines'
-import { findSizeLists } from '../utils/sizes'
+import type { SizeList } from '../utils/sizes'
 import { guessTitle, type Size } from '../utils/suggest'
+import { AiProgress } from './ai-progress'
 import { Choice } from './choice'
 
 export type Setup = { title: string; size?: Size; sizeLabel?: string }
 
-type Props = { lines: Line[]; fileName: string; onNext: (setup: Setup) => void }
+// pending: Die KI liest noch; die Größen kommen dann von ihr.
+type Props = {
+  lines: Line[]
+  lists: SizeList[]
+  pending: boolean
+  fileName: string
+  onNext: (setup: Setup) => void
+}
 
-export function SetupStep({ lines, fileName, onNext }: Props) {
-  const lists = findSizeLists(lines.map((l) => l.text))
+export function SetupStep({ lines, lists, pending, fileName, onNext }: Props) {
   // Gibt es eine europäische Liste (z. B. UK, dann EU), gilt sie; sonst die erste („Größen: XS (S) M“).
-  const [list, setList] = useState(lists.find((l) => /\b(EU|DE)\b/i.test(l.label)) ?? lists.at(0))
+  const [label, setLabel] = useState<string>()
   const [size, setSize] = useState<string>()
+  const list =
+    lists.find((l) => l.label === label) ?? lists.find((l) => /\b(EU|DE)\b/i.test(l.label)) ?? lists.at(0)
   const index = list && size ? list.sizes.indexOf(size) : -1
 
   return (
@@ -44,17 +53,21 @@ export function SetupStep({ lines, fileName, onNext }: Props) {
           defaultValue={guessTitle(lines) || fileName.replace(/\.pdf$/i, '').slice(0, 120)}
         />
       </Field>
-      {lists.length > 1 && (
+      {pending && <AiProgress />}
+      {!pending && lists.length > 1 && (
         <Choice
           legend="Größenangabe"
           options={lists.map((l) => l.label)}
           value={list?.label}
-          onChange={(label) => setList(lists.find((l) => l.label === label))}
+          onChange={setLabel}
         />
       )}
-      {list && <Choice legend="Deine Größe" options={list.sizes} value={size} onChange={setSize} />}
-      <Button type="submit" size="lg" disabled={!!list && index < 0}>
-        {list && index < 0 ? 'Bitte Größe wählen' : 'Vorschlag ansehen'} <ChevronRight aria-hidden />
+      {!pending && list && (
+        <Choice legend="Deine Größe" options={list.sizes} value={size} onChange={setSize} />
+      )}
+      <Button type="submit" size="lg" disabled={pending || (!!list && index < 0)}>
+        {pending ? 'KI liest noch …' : list && index < 0 ? 'Bitte Größe wählen' : 'Vorschlag ansehen'}{' '}
+        <ChevronRight aria-hidden />
       </Button>
     </form>
   )

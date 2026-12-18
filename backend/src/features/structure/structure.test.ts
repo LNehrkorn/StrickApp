@@ -3,10 +3,14 @@ import type { UsageRepository } from './repository'
 import { structureRoutes } from './routes'
 import { DAILY_LIMIT, parsePlan } from './service'
 
-const json = '{"chapters":[{"title":"Ärmel","knit":true,"steps":[1,2]}],"rows":{"2":16}}'
+const json =
+  '{"sizes":[{"label":"Größe","sizes":["S","M"]}],"chapters":[{"title":"Ärmel","knit":true,"sections":[{"title":"Links","steps":[1,2]}]}]}'
 
 test('liest den Plan aus Text, Chat- und Responses-Antworten', () => {
-  const want = { chapters: [{ title: 'Ärmel', knit: true, steps: [1, 2] }], rows: { '2': 16 } }
+  const want = {
+    sizes: [{ label: 'Größe', sizes: ['S', 'M'] }],
+    chapters: [{ title: 'Ärmel', knit: true, sections: [{ title: 'Links', steps: [1, 2] }] }],
+  }
   expect(parsePlan(`Hier: ${json}`)).toEqual(want)
   expect(parsePlan({ choices: [{ message: { content: json } }] })).toEqual(want)
   expect(
@@ -18,8 +22,6 @@ test('liest den Plan aus Text, Chat- und Responses-Antworten', () => {
     }),
   ).toEqual(want)
   expect(parsePlan('{"chapters":"kaputt"}')).toBeUndefined()
-  const sided = '{"chapters":[{"title":"Fuß","knit":true,"sections":[{"title":"Links","steps":[1]}]}]}'
-  expect(parsePlan(sided)?.chapters[0].sections).toEqual([{ title: 'Links', steps: [1] }])
 })
 
 test('zählt nur gelungene Läufe und stoppt am Tageslimit', async () => {

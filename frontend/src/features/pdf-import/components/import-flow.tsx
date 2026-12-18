@@ -1,54 +1,62 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { db, newId } from '@/lib/db'
-import { type AiQuota, aiQuota, structureWithAi } from '../api/structure'
+import { type AiQuota, aiQuota, planWithAi } from '../api/structure'
 import { uploadPending } from '../api/upload'
-import { type DraftChapter, suggest, textLines } from '../utils/suggest'
+import { applyPlan, type Plan } from '../utils/ai'
+import { findSizeLists } from '../utils/sizes'
+import { type DraftChapter, finish, skeleton, textLines } from '../utils/suggest'
 import { arrangeVariants } from '../utils/variants'
 import { type Picked, PickStep } from './pick-step'
 import { PreviewStep } from './preview-step'
 import { type Setup, SetupStep } from './setup-step'
 
-// PDF wählen → Größe wählen → Vorschlag korrigieren → Projekt anlegen.
+// PDF wählen → (KI liest im Hintergrund) Größe wählen → Vorschlag korrigieren → Projekt anlegen.
 export function ImportFlow({ onDone }: { onDone: (projectId: string) => void }) {
   const [picked, setPicked] = useState<Picked>()
   const [setup, setSetup] = useState<Setup>()
   const [chapters, setChapters] = useState<DraftChapter[]>([])
   const [quota, setQuota] = useState<AiQuota>()
-  const [thinking, setThinking] = useState(false)
-  const [byAi, setByAi] = useState(false)
+  const [plan, setPlan] = useState<Plan | 'pending'>()
 
   useEffect(() => {
     aiQuota().then(setQuota)
   }, [])
 
-  // Die KI ordnet die gelesenen Schritte neu; ist das Limit erreicht oder klappt es nicht, bleibt der Vorschlag der App.
-  const recognize = async (ruled: DraftChapter[]) => {
-    setChapters(ruled)
-    setByAi(false)
+  const skel = useMemo(() => picked && skeleton(arrangeVariants(textLines(picked.lines))), [picked])
+
+  // Die KI läuft, während man die Größe wählt; ist das Limit erreicht oder klappt es nicht, liest die App selbst.
+  const read = async (p: Picked) => {
+    setPicked(p)
     if (!quota?.left) return
-    setThinking(true)
+    setPlan('pending')
+    const head = p.lines
+      .filter((l) => l.page <= 2)
+      .map((l) => l.text)
+      .join('\n')
     try {
-      setChapters(await structureWithAi(ruled))
-      setByAi(true)
+      setPlan(await planWithAi(head, skeleton(arrangeVariants(textLines(p.lines)))))
       setQuota({ ...quota, left: quota.left - 1 })
     } catch {
+      setPlan(undefined)
       aiQuota().then(setQuota)
       toast('Die KI hat gerade keine Zeit', { description: 'Die App hat die Anleitung selbst gelesen.' })
     }
-    setThinking(false)
   }
 
-  if (!picked || thinking) return <PickStep onPicked={setPicked} quota={quota} thinking={thinking} />
+  if (!picked || !skel) return <PickStep onPicked={read} quota={quota} />
 
+  const byAi = plan && plan !== 'pending' ? plan : undefined
   if (!setup)
     return (
       <SetupStep
         lines={picked.lines}
+        lists={byAi?.sizes?.length ? byAi.sizes : findSizeLists(picked.lines.map((l) => l.text))}
+        pending={plan === 'pending'}
         fileName={picked.file.name}
         onNext={(s) => {
           setSetup(s)
-          recognize(suggest(arrangeVariants(textLines(picked.lines)), s.size))
+          setChapters(finish(byAi ? applyPlan(skel, byAi) : skel, s.size))
         }}
       />
     )
