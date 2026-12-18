@@ -48,4 +48,33 @@ describe('Größen', () => {
     expect(resolveSizes('Schlage 40 [44: 48] M an.', 3, 1)).toBe('Schlage 44 M an.')
     expect(resolveSizes('in jeder 14. (12.) 10. Runde', 3, 1)).toBe('in jeder 12. Runde')
   })
+
+  it('kennt Größen ohne Klammern, wie sie in vielen Anleitungen stehen', () => {
+    const sizes = (...lines: string[]) => findSizeLists(lines)[0]?.sizes
+    expect(sizes('Größe: S/M/L/XL')).toEqual(['S', 'M', 'L', 'XL'])
+    expect(sizes('Größe: S - M - L - XL - XXL - XXXL')).toEqual(['S', 'M', 'L', 'XL', 'XXL', 'XXXL'])
+    expect(sizes('Größen: S, M, L, XL')).toEqual(['S', 'M', 'L', 'XL'])
+    expect(sizes('Gr. 36/38 (40/42) 44/46')).toEqual(['36/38', '40/42', '44/46'])
+    expect(sizes('Größe 36/38 und 40/42')).toEqual(['36/38', '40/42'])
+    expect(sizes('Sizes: S (M, L, 1X, 2X, 3X)')).toEqual(['S', 'M', 'L', '1X', '2X', '3X'])
+    expect(sizes('Size: Small (Medium, Large)')).toEqual(['Small', 'Medium', 'Large'])
+    expect(sizes('Größen:', 'XS (S) M (L)')).toEqual(['XS', 'S', 'M', 'L'])
+  })
+
+  it('nimmt Größennamen aus einer Kopfzeile, wenn das Wort „Größe“ fehlt', () => {
+    expect(
+      findSizeLists([
+        'XS S M L',
+        'Schlage 20 (22, 24, 26) M an.',
+        'Abnehmen bis 10 (11, 12, 13) M.',
+        'Noch 4 (4, 5, 5) Mal.',
+      ]),
+    ).toEqual([{ label: 'Größe', sizes: ['XS', 'S', 'M', 'L'] }])
+  })
+
+  it('setzt Größen mit Bindestrich ein, lässt Spannen aber stehen', () => {
+    expect(resolveSizes('Schlage 68-76-84-92-104 M an, 250-300 g Garn.', 5, 2)).toBe(
+      'Schlage 84 M an, 250-300 g Garn.',
+    )
+  })
 })
