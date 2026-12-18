@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { newId } from '@/lib/db'
 import type { DraftChapter } from '../utils/suggest'
+import { TranslateBanner } from './translate-banner'
 
 const check = 'Kontrolle: '
 
@@ -50,6 +51,7 @@ export function PreviewStep({ title, subtitle, chapters, onChange, onBack, onSav
           {selected.length} Kapitel · {todoCount} ToDos
         </p>
       </header>
+      <TranslateBanner chapters={chapters} onChange={onChange} />
 
       <div role="tablist" className="grid grid-cols-2 rounded-full bg-accent p-1 md:hidden">
         {(['suggestion', 'text'] as const).map((t) => (

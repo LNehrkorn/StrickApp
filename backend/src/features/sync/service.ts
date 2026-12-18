@@ -1,16 +1,27 @@
+import type { Project } from '@strickapp/shared/project'
 import type { SyncRequest, SyncResponse } from '@strickapp/shared/sync'
-import type { SyncRepository } from './repository'
+import type { Technique } from '@strickapp/shared/technique'
+import type { Item, Kind, SyncRepository } from './repository'
 
-// Pro Projekt gewinnt die neueste Änderung (updatedAt vom Gerät).
+// Pro Projekt und Technik gewinnt die neueste Änderung (updatedAt vom Gerät).
 export async function sync(
   repo: SyncRepository,
   space: string,
-  { since, projects }: SyncRequest,
+  { since, projects, techniques = [] }: SyncRequest,
   now = Date.now(),
 ): Promise<SyncResponse> {
-  for (const project of projects) {
-    const stored = await repo.find(space, project.id)
-    if (!stored || project.updatedAt > stored.updatedAt) await repo.save(space, project, now)
+  const incoming: [Kind, Item][] = [
+    ...projects.map((p) => ['project', p] as [Kind, Item]),
+    ...techniques.map((t) => ['technique', t] as [Kind, Item]),
+  ]
+  for (const [kind, item] of incoming) {
+    const stored = await repo.find(space, item.id)
+    if (!stored || item.updatedAt > stored.updatedAt) await repo.save(space, kind, item, now)
   }
-  return { now, projects: await repo.changedSince(space, since) }
+  const changed = await repo.changedSince(space, since)
+  return {
+    now,
+    projects: changed.filter((r) => r.kind === 'project').map((r) => r.data as Project),
+    techniques: changed.filter((r) => r.kind === 'technique').map((r) => r.data as Technique),
+  }
 }

@@ -1,4 +1,4 @@
-import { FileUp } from 'lucide-react'
+import { ChevronRight, FileUp, NotebookPen } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { YarnLine } from '@/components/yarn-line'
@@ -14,6 +14,11 @@ export function ProjectsRoute() {
           <h1 className="text-[2.125rem] leading-tight font-bold tracking-tight">Meine Projekte</h1>
         </div>
         <YarnLine />
+        <Button asChild variant="outline" className="mt-3 bg-card">
+          <Link to="/techniken">
+            <NotebookPen aria-hidden /> Meine Techniken <ChevronRight aria-hidden />
+          </Link>
+        </Button>
       </header>
       <ProjectList
         cover={(p) => p.photos?.[0] && <Photo id={p.photos[0]} />}

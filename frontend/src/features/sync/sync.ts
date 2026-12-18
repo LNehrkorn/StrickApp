@@ -14,19 +14,26 @@ export async function syncNow() {
   const pushed = Number(localStorage.getItem(keys.pushed) ?? 0)
   const since = Number(localStorage.getItem(keys.since) ?? 0)
   const projects = await db.projects.where('updatedAt').above(pushed).toArray()
+  const techniques = await db.techniques.where('updatedAt').above(pushed).toArray()
   const res = await fetch('/api/sync', {
     method: 'POST',
     headers: { Authorization: `Bearer ${SYNC_CODE}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ since, projects }),
+    body: JSON.stringify({ since, projects, techniques }),
   })
   if (!res.ok) throw new Error(`Sync fehlgeschlagen (${res.status})`)
-  const { now, projects: remote } = (await res.json()) as SyncResponse
-  await db.transaction('rw', db.projects, async () => {
-    for (const p of remote) {
+  const remote = (await res.json()) as SyncResponse
+  await db.transaction('rw', db.projects, db.techniques, async () => {
+    // Pro Eintrag gewinnt die neueste Änderung.
+    for (const p of remote.projects) {
       const local = await db.projects.get(p.id)
       if (!local || p.updatedAt > local.updatedAt) await db.projects.put(p)
     }
+    for (const t of remote.techniques ?? []) {
+      const local = await db.techniques.get(t.id)
+      if (!local || t.updatedAt > local.updatedAt) await db.techniques.put(t)
+    }
   })
+  const { now } = remote
   localStorage.setItem(keys.since, String(now))
   localStorage.setItem(keys.pushed, String(startedAt))
 }
@@ -42,6 +49,8 @@ function schedule(delay = 1500) {
 export function startSync() {
   db.projects.hook('creating', () => schedule())
   db.projects.hook('updating', () => schedule())
+  db.techniques.hook('creating', () => schedule())
+  db.techniques.hook('updating', () => schedule())
   window.addEventListener('online', () => schedule(0))
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && schedule(0))
   schedule(0)

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useWebHaptics } from 'web-haptics/react'
 import { Button } from '@/components/ui/button'
+import { YarnIcon } from '@/components/yarn-icon'
 import { YarnLine } from '@/components/yarn-line'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { db, newId, update } from '@/lib/db'
@@ -19,15 +20,17 @@ import {
   toggle,
 } from '../utils/progress'
 import { ChapterCard } from './chapter-card'
-import { ChapterForm, CounterForm, TitleForm, TodoForm } from './forms'
+import { ChapterForm, CounterForm, TitleForm, TodoForm, YarnForm } from './forms'
 import { ProgressBar } from './progress-bar'
 import { TodoItem } from './todo-item'
+import { YarnCard } from './yarn-card'
 
 type Editing =
   | { kind: 'chapter'; chapterId?: string }
   | { kind: 'section'; chapterId: string; sectionId?: string }
   | { kind: 'todo'; chapterId: string; sectionId: string; todoId?: string }
   | { kind: 'counter'; todo: Todo }
+  | { kind: 'yarn' }
 
 type Props = {
   id: string
@@ -114,6 +117,7 @@ export function ProjectView({ id, actions, todoExtra }: Props) {
         </Button>
       </header>
       {actions && <div className="flex flex-wrap gap-2 empty:hidden">{actions(project)}</div>}
+      <YarnCard project={project} />
 
       {/* Bleibt beim Scrollen oben: Gesamtstand und welche Seite gerade dran ist. */}
       <div className="sticky top-0 z-10 -mx-4 grid gap-2 bg-background/85 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-md sm:-mx-8 sm:px-8">
@@ -178,10 +182,12 @@ export function ProjectView({ id, actions, todoExtra }: Props) {
           <Button variant="outline" size="lg" onClick={() => setForm({ kind: 'chapter' })}>
             <Plus aria-hidden /> Kapitel hinzufügen
           </Button>
+          <Button variant="outline" size="lg" className="mt-4" onClick={() => setForm({ kind: 'yarn' })}>
+            <YarnIcon className="size-5" /> {project.yarn ? 'Garn bearbeiten' : 'Garn-Tracker einschalten'}
+          </Button>
           <Button
             variant="outline"
             size="lg"
-            className="mt-4"
             onClick={() => {
               const copy = duplicate(project, newId)
               db.projects.put(copy)
@@ -276,6 +282,25 @@ export function ProjectView({ id, actions, todoExtra }: Props) {
               const todo = section?.todos.find((t) => t.id === form.todoId)
               if (todo) Object.assign(todo, value)
               else section?.todos.push({ id: newId(), done: false, ...value })
+            })
+          }
+        />
+      )}
+      {form?.kind === 'yarn' && (
+        <YarnForm
+          value={project.yarn}
+          onClose={() => setForm(undefined)}
+          onDelete={
+            project.yarn
+              ? () =>
+                  update(project, (p) => {
+                    p.yarn = undefined
+                  })
+              : undefined
+          }
+          onSave={(yarn) =>
+            update(project, (p) => {
+              p.yarn = yarn
             })
           }
         />

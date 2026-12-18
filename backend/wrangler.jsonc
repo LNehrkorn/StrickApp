@@ -13,13 +13,15 @@
   "routes": [{ "pattern": "stricken.pokekiste.app", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "strickapp", "migrations_dir": "drizzle" }],
   "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs" }],
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true },
   "env": {
     "dev": {
       "name": "strickapp-dev",
       "routes": [{ "pattern": "stricken-dev.pokekiste.app", "custom_domain": true }],
       "d1_databases": [{ "binding": "DB", "database_name": "strickapp-dev", "migrations_dir": "drizzle" }],
-      "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs-dev" }]
+      "r2_buckets": [{ "binding": "PDFS", "bucket_name": "strickapp-pdfs-dev" }],
+      "ai": { "binding": "AI" }
     }
   }
 }

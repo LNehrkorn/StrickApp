@@ -4,7 +4,9 @@ import { Link, useParams } from 'react-router'
 import { PdfActions } from '@/features/pdf-import/components/pdf-actions'
 import { PhotoStrip } from '@/features/photos/components/photo-strip'
 import { ProjectView } from '@/features/projects/components/project-view'
+import { TechniqueChip } from '@/features/techniques/components/technique-chip'
 import { db, update } from '@/lib/db'
+import { TechniquePhotos } from '../technique-photos'
 
 // Liest frisch aus der Datenbank, weil ein Foto erst nach dem Verkleinern dazukommt.
 async function changeProject(id: string, mutate: (p: Project) => void) {
@@ -40,17 +42,22 @@ export function ProjectRoute() {
         )}
         // Fotos am Schritt: hinzufügen im Bearbeiten-Modus, ansehen immer.
         todoExtra={(todo, editing, change) => (
-          <PhotoStrip
-            small
-            photos={todo.photos ?? []}
-            title={todo.text}
-            canAdd={editing}
-            onChange={(next) =>
-              change((t) => {
-                t.photos = next(t.photos ?? [])
-              })
-            }
-          />
+          <>
+            {todo.technique && (
+              <TechniqueChip id={todo.technique} photos={(t) => <TechniquePhotos technique={t} />} />
+            )}
+            <PhotoStrip
+              small
+              photos={todo.photos ?? []}
+              title={todo.text}
+              canAdd={editing}
+              onChange={(next) =>
+                change((t) => {
+                  t.photos = next(t.photos ?? [])
+                })
+              }
+            />
+          </>
         )}
       />
     </>

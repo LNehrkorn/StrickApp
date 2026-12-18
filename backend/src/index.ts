@@ -6,6 +6,7 @@ import { r2Repository as r2Photos } from './features/photos/repository'
 import { photoRoutes } from './features/photos/routes'
 import { d1Repository } from './features/sync/repository'
 import { syncRoutes } from './features/sync/routes'
+import { translateRoutes } from './features/translate/routes'
 
 const app = new Hono<{ Bindings: Env }>().basePath('/api')
 
@@ -21,6 +22,16 @@ app.route(
 app.route(
   '/photos',
   photoRoutes((env) => r2Photos(env.PDFS)),
+)
+app.route(
+  '/translate',
+  translateRoutes((env) => async (messages) => {
+    const result = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+      messages,
+      max_tokens: 4096,
+    })
+    return (result as { response?: unknown }).response
+  }),
 )
 
 export default app

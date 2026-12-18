@@ -62,7 +62,7 @@ export function TodoItem({
           </Button>
         )}
       </div>
-      {extra && <div className="mt-2 ml-9 empty:hidden">{extra}</div>}
+      {extra && <div className="mt-2 ml-9 grid gap-2 empty:hidden">{extra}</div>}
       {todo.counter && (
         <div className="mt-3 flex items-center gap-3 rounded-full bg-accent p-2">
           <Button

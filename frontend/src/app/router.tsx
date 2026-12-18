@@ -6,6 +6,7 @@ import { startSync } from '@/features/sync/sync'
 import { ImportRoute } from './routes/import'
 import { ProjectRoute } from './routes/project'
 import { ProjectsRoute } from './routes/projects'
+import { TechniquesRoute } from './routes/techniques'
 
 startSync()
 startPdfUpload()
@@ -15,6 +16,7 @@ const router = createBrowserRouter([
   { path: '/', element: <ProjectsRoute /> },
   { path: '/p/:id', element: <ProjectRoute /> },
   { path: '/import', element: <ImportRoute /> },
+  { path: '/techniken', element: <TechniquesRoute /> },
 ])
 
 export function AppRouter() {

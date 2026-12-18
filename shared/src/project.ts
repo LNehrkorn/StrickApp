@@ -19,6 +19,7 @@ export const todoSchema = z.object({
   done: z.boolean(),
   counter: counterSchema.optional(),
   photos: z.array(z.uuid()).max(30).optional(), // IDs der Fotos; die Bilder liegen auf dem Gerät und in R2
+  technique: z.uuid().optional(), // verknüpfte Technik-Notiz
 })
 
 export const sectionSchema = z.object({
@@ -46,6 +47,16 @@ export const projectSchema = z.object({
   // Die Anleitung als PDF; die Datei selbst liegt auf dem Gerät und im Backend unter der Projekt-ID.
   pdf: z.object({ name: z.string().max(200) }).optional(),
   photos: z.array(z.uuid()).max(30).optional(),
+  // Garn-Tracker, nur wenn eingeschaltet. Knäuel in halben Schritten.
+  yarn: z
+    .object({
+      name: z.string().trim().max(80),
+      color: z.string().trim().max(80),
+      skeins: z.number().min(0).max(999), // vorhanden
+      used: z.number().min(0).max(999), // schon verbraucht
+      metersPerSkein: z.number().int().min(1).max(9999).optional(),
+    })
+    .optional(),
   // Gelöschte Projekte bleiben als Markierung, damit das Löschen auf alle Geräte synchronisiert wird.
   deleted: z.boolean().optional(),
 })
@@ -55,3 +66,4 @@ export type Todo = z.infer<typeof todoSchema>
 export type Section = z.infer<typeof sectionSchema>
 export type Chapter = z.infer<typeof chapterSchema>
 export type Project = z.infer<typeof projectSchema>
+export type Yarn = NonNullable<Project['yarn']>

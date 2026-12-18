@@ -1,8 +1,10 @@
-import type { Chapter, Counter, Todo } from '@strickapp/shared/project'
+import type { Chapter, Counter, Todo, Yarn } from '@strickapp/shared/project'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { EditDrawer, Field } from '@/components/edit-drawer'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { db, newId } from '@/lib/db'
 
 type FormProps<T> = {
   value?: T
@@ -66,8 +68,21 @@ export function ChapterForm({
   )
 }
 
+// Findet die Technik per Name oder legt sie neu an; leer = keine Verknüpfung.
+function techniqueId(name: string, techniques: { id: string; title: string }[]) {
+  if (!name) return undefined
+  const found = techniques.find((t) => t.title.toLowerCase() === name.toLowerCase())
+  if (found) return found.id
+  const now = Date.now()
+  const id = newId()
+  db.techniques.put({ id, title: name.slice(0, 120), note: '', createdAt: now, updatedAt: now })
+  return id
+}
+
 export function TodoForm({ value, onSave, onDelete, onClose }: FormProps<Omit<Todo, 'id' | 'done'>>) {
   const c = value?.counter
+  const techniques = useLiveQuery(() => db.techniques.filter((t) => !t.deleted).toArray(), []) ?? []
+  const linked = techniques.find((t) => t.id === value?.technique)
   return (
     <EditDrawer
       title={value ? 'ToDo bearbeiten' : 'Neues ToDo'}
@@ -77,6 +92,7 @@ export function TodoForm({ value, onSave, onDelete, onClose }: FormProps<Omit<To
         onSave({
           text: text(d, 'text'),
           note: text(d, 'note'),
+          technique: techniqueId(text(d, 'technique'), techniques),
           counter: d.get('hasCounter')
             ? {
                 value: c?.value ?? 0,
@@ -100,6 +116,22 @@ export function TodoForm({ value, onSave, onDelete, onClose }: FormProps<Omit<To
       </Field>
       <Field label="Notiz">
         <Textarea name="note" defaultValue={value?.note} maxLength={2000} />
+      </Field>
+      <Field label="Technik (neuer Name legt sie an)">
+        <Input
+          key={linked?.id} // die Techniken laden kurz nach dem Öffnen
+          name="technique"
+          list="techniken"
+          defaultValue={linked?.title}
+          maxLength={120}
+          placeholder="z. B. Zunahme links…"
+          autoComplete="off"
+        />
+        <datalist id="techniken">
+          {techniques.map((t) => (
+            <option key={t.id} value={t.title} />
+          ))}
+        </datalist>
       </Field>
       <fieldset className="grid gap-4 rounded-lg border p-3">
         <legend className="px-1 text-sm font-medium">Zähler</legend>
@@ -170,5 +202,53 @@ function CheckField({
       <Checkbox name={name} defaultChecked={defaultChecked} className="size-6" />
       {label}
     </label>
+  )
+}
+
+export function YarnForm({ value, onSave, onDelete, onClose }: FormProps<Yarn>) {
+  return (
+    <EditDrawer
+      title="Garn-Tracker"
+      onClose={onClose}
+      onDelete={onDelete}
+      onSubmit={(d) =>
+        onSave({
+          name: text(d, 'name'),
+          color: text(d, 'color'),
+          skeins: Number(d.get('skeins')) || 0,
+          used: value?.used ?? 0,
+          metersPerSkein: optionalNumber(d, 'metersPerSkein'),
+        })
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Garn">
+          <Input name="name" defaultValue={value?.name} maxLength={80} autoComplete="off" />
+        </Field>
+        <Field label="Farbe">
+          <Input name="color" defaultValue={value?.color} maxLength={80} autoComplete="off" />
+        </Field>
+        <Field label="Knäuel da">
+          <Input
+            name="skeins"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={0.5}
+            required
+            defaultValue={value?.skeins}
+          />
+        </Field>
+        <Field label="Meter je Knäuel">
+          <Input
+            name="metersPerSkein"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            defaultValue={value?.metersPerSkein}
+          />
+        </Field>
+      </div>
+    </EditDrawer>
   )
 }

@@ -1,19 +1,20 @@
 import type { Project } from '@strickapp/shared/project'
 import type { SyncResponse } from '@strickapp/shared/sync'
 import { expect, test } from 'vitest'
-import type { SyncRepository } from './repository'
+import type { Item, Kind, SyncRepository } from './repository'
 import { syncRoutes } from './routes'
 import { sync } from './service'
 
 function memoryRepo(): SyncRepository {
-  const rows = new Map<string, { project: Project; syncedAt: number }>()
+  const rows = new Map<string, { kind: Kind; data: Item; syncedAt: number }>()
   return {
-    find: async (space, id) => rows.get(`${space}/${id}`)?.project,
-    save: async (space, project, syncedAt) => void rows.set(`${space}/${project.id}`, { project, syncedAt }),
+    find: async (space, id) => rows.get(`${space}/${id}`)?.data,
+    save: async (space, kind, data, syncedAt) =>
+      void rows.set(`${space}/${data.id}`, { kind, data, syncedAt }),
     changedSince: async (space, since) =>
       [...rows]
         .filter(([k, r]) => k.startsWith(`${space}/`) && r.syncedAt >= since)
-        .map(([, r]) => r.project),
+        .map(([, { kind, data }]) => ({ kind, data })),
   }
 }
 
@@ -51,4 +52,12 @@ test('Route lehnt fehlenden Code und kaputte Daten ab', async () => {
   const ok = await post(auth, { since: 0, projects: [project(5)] })
   expect(ok.status).toBe(200)
   expect(((await ok.json()) as SyncResponse).projects).toHaveLength(1)
+})
+
+test('Techniken laufen getrennt von Projekten mit', async () => {
+  const repo = memoryRepo()
+  const technique = { id: crypto.randomUUID(), title: 'Zun-li', note: '', createdAt: 1, updatedAt: 2 }
+  const res = await sync(repo, 's', { since: 0, projects: [project(5)], techniques: [technique] }, 100)
+  expect(res.projects.map((p) => p.id)).toEqual(['p1'])
+  expect(res.techniques).toEqual([technique])
 })

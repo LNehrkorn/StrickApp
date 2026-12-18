@@ -1,4 +1,5 @@
 import type { Project } from '@strickapp/shared/project'
+import type { Technique } from '@strickapp/shared/technique'
 import Dexie, { type EntityTable } from 'dexie'
 
 // Alles liegt zuerst auf dem Gerät; der Sync gleicht später mit dem Backend ab.
@@ -11,11 +12,13 @@ export const db = new Dexie('strickapp') as Dexie & {
   projects: EntityTable<Project, 'id'>
   pdfs: EntityTable<PdfFile, 'id'>
   photos: EntityTable<PhotoFile, 'id'>
+  techniques: EntityTable<Technique, 'id'>
 }
 
 db.version(1).stores({ projects: 'id, updatedAt' })
 db.version(2).stores({ pdfs: 'id' })
 db.version(3).stores({ photos: 'id' })
+db.version(4).stores({ techniques: 'id, updatedAt' })
 
 export const newId = () => crypto.randomUUID()
 
