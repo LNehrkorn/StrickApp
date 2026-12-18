@@ -14,12 +14,50 @@ export function bodySize(lines: Line[]) {
   return [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0
 }
 
-// Überschriften sind größer als der Fließtext, kurz und kein Satz.
-const isHeading = (line: Line, body: number) =>
-  line.size >= body * 1.15 &&
-  line.text.length <= 60 &&
-  /\p{L}/u.test(line.text) &&
-  !/[.:!?,;]$/.test(line.text)
+// Die Schrift des Fließtexts je Seite (pdf.js benennt Schriften pro Seite eigen).
+function bodyFonts(lines: Line[], body: number) {
+  const fonts = new Map<number, string | undefined>()
+  for (const page of new Set(lines.map((l) => l.page))) {
+    const weight = new Map<string | undefined, number>()
+    for (const l of lines)
+      if (l.page === page && l.size === body) weight.set(l.font, (weight.get(l.font) ?? 0) + l.text.length)
+    fonts.set(page, [...weight].sort((a, b) => b[1] - a[1])[0]?.[0])
+  }
+  return fonts
+}
+
+// Überschriften sind kurz und kein Satz, und entweder größer als der Fließtext oder eine einzelne Zeile
+// in eigener Schrift (fett), z. B. „Rückseite“ im Fließtextgrad. Ganze Absätze in anderer Schrift
+// (Canva), Begriffe („Rück-R - Rückreihe“), Angaben („Garn: …“) und Bildbeschriftungen („A B“) zählen nicht;
+// zwei fette Zeilen übereinander („START“, „Rücken“) schon.
+function headingsOf(lines: Line[], body: number) {
+  const fonts = bodyFonts(lines, body)
+  const pitch = pitches(lines)
+  const close = (a?: Line, b?: Line) =>
+    !!a && !!b && a.page === b.page && a.font === b.font && Math.abs(a.y - b.y) <= pitch(b.size)
+  const alone = (i: number) =>
+    !(close(lines[i - 1], lines[i]) && close(lines[i - 2], lines[i - 1])) &&
+    !(close(lines[i + 1], lines[i]) && close(lines[i + 2], lines[i + 1])) &&
+    !(close(lines[i - 1], lines[i]) && close(lines[i + 1], lines[i]))
+  const bold = (l: Line, i: number) =>
+    l.size >= body &&
+    l.font !== fonts.get(l.page) &&
+    l.text.length <= 50 &&
+    /^\p{Lu}/u.test(l.text) &&
+    /\p{L}{3}/u.test(l.text) &&
+    !/[:=[\]]|\s-\s/.test(l.text) &&
+    !isRow(l.text) &&
+    alone(i)
+  return new Set(
+    lines.filter(
+      (l, i) =>
+        l.text.length <= 60 &&
+        /\p{L}/u.test(l.text) &&
+        !/[.:!?,;]$/.test(l.text) &&
+        (l.size >= body * 1.15 || bold(l, i)),
+    ),
+  )
+}
 
 const small = new Set(['und', 'oder', 'mit', 'der', 'die', 'das', 'für', 'von', 'zum', 'zur', 'im', 'am'])
 // Nur GROSS geschriebene Überschriften werden umgewandelt („WASCHEN UND FILZEN“ → „Waschen und Filzen“).
@@ -38,18 +76,42 @@ export function guessTitle(lines: Line[]) {
 }
 
 // Reihen und Runden, deutsch und englisch: „Reihe 1 (Hin-R):“, „R 2:“, „Runde 1:“, „Rnds 2-3:“, „Row 4 (RS):“.
-const rowWord = String.raw`(?:Reihen?|Runden?|R|Rnds?|Rows?|Rounds?)`
+// Auch mit Zahl vorne: „1. Reihe (Rück-R):“, „1. R (Hin-R):“, „2. Rd:“, „1.-4. Runde:“.
+const rowWord = '(?:Reihen?|Runden?|Rde?n?|R|Rnds?|Rows?|Rounds?)'
 const range = String.raw`(\d+)(?:\s*(?:-|–|und|and|bis|to)\s*(\d+))?`
-const rowStart = new RegExp(String.raw`^${rowWord}\s*${range}\s*(?:\([^)]*\))?\s*:`, 'i')
-const rowRef = new RegExp(String.raw`\b${rowWord}\s*${range}`, 'i')
+const dotRange = String.raw`(\d+)\.(?:\s*(?:-|–|und|and|bis)\s*(\d+)\.)?`
+const rowStart = new RegExp(
+  String.raw`^(?:${rowWord}\s*${range}|${dotRange}\s*${rowWord})\s*(?:\([^)]*\))?\s*:`,
+  'i',
+)
+const times = String.raw`(?:Mal|mal|x|×|times)\b`
+// „Reihe 1-4“ (aber nicht „Reihen 7 Mal“), „die 5. und 6. Reihe“, „diese 2 Reihen“.
+const rowRef = new RegExp(
+  String.raw`\b${rowWord}\s*${range}(?!\d|\s*${times})|${dotRange}\s*${rowWord}\b`,
+  'i',
+)
+const rowCount = /\b(\d+)\s+(?:Reihen?|Runden?|Rd|Rdn|rows?|rounds?|rnds?)\b/i
 const isRow = (text: string) => rowStart.test(text)
-const countOf = (m: RegExpMatchArray) => Number(m[2] ?? m[1]) - Number(m[1]) + 1
+const countOf = (m: RegExpMatchArray) => {
+  const from = Number(m[1] ?? m[3])
+  return Number(m[2] ?? m[4] ?? from) - from + 1
+}
+const inRounds = (text: string) => /\b(Runden?|Rde?n?|Rnds?|rounds?)\b/i.test(text)
+// Name für Reihen ohne Einleitung: „Reihen 1–6“, „Runde 1“.
+function rowsName(rows: string[]) {
+  const [first, last] = [rows[0], rows.at(-1) ?? ''].map((r) => r.match(rowStart) as RegExpMatchArray)
+  const from = Number(first[1] ?? first[3])
+  const to = Number(last[2] ?? last[4] ?? last[1] ?? last[3])
+  const [one, many] = inRounds(rows[0]) ? ['Runde', 'Runden'] : ['Reihe', 'Reihen']
+  return from === to ? `${one} ${from}` : `${many} ${from}–${to}`
+}
 const rowsIn = (rows: string[]) =>
   rows.reduce((n, r) => n + countOf(r.match(rowStart) as RegExpMatchArray), 0)
 
+// „li. Nadel“ und „Gr. M“ beenden keinen Satz.
 const sentences = (text: string) =>
   text.split(
-    /(?<!\b(?:z\.\s?B|ca|bzw|inkl|ggf|evtl|d\.\s?h|bspw|usw|approx|e\.g|i\.e|etc|\d+)\.)(?<=[.!?])\s+(?=[\p{Lu}])/u,
+    /(?<!\b(?:z\.\s?B|ca|bzw|inkl|ggf|evtl|d\.\s?h|bspw|usw|approx|e\.g|i\.e|etc|Nr|Gr|vgl|Abb|restl|\d+)\.)(?<=[.!?])\s+(?=[\p{Lu}])(?!(?<=\b(?:li|re)\.\s+)(?:Nadel|Seite|Hand))/u,
   )
 
 // Kontrollpunkte: „Es sollten nun 28 M auf der Nadel liegen“, „You should now have 63 sts“.
@@ -64,27 +126,32 @@ const numberWords = ['ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 
 const englishWords = ['once', 'twice', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const toNumber = (w: string) =>
   Number(w) || Math.max(numberWords.indexOf(w.toLowerCase()), englishWords.indexOf(w.toLowerCase())) + 1
+// „noch 3 Mal“, „weitere 3 Mal“, „3 more times“ zählen die erste Runde mit (Gruppe 1 bzw. 3).
 const timesWord = new RegExp(
-  String.raw`\b(?:(\d+|${[...numberWords, ...englishWords].join('|')})\s*(?:more\s+)?(?:Mal|mal|x|×|times)\b|(twice|once))`,
+  String.raw`\b(?:(?:(noch|weitere)\s+)?(\d+|${[...numberWords, ...englishWords].join('|')})\s*(more\s+)?(?:Mal|mal|x|×|times)\b|(twice|once))`,
   'i',
 )
 
-// „Stricke Reihe 1-4 insgesamt 3 Mal“ → 12 Reihen; „noch 3 Mal“ / „3 more times“ zählt die erste Runde mit.
+// „Stricke Reihe 1-4 insgesamt 3 Mal“ → 12 Reihen; „Stricke diese 2 Reihen 7 Mal“ → 14;
+// „noch 3 Mal“ / „3 more times“ zählt die erste Runde mit;
+// „Stricke diese 6 Reihen und danach die 5. und 6. Reihe weitere 3 Mal“ → 6 + 2 × 3.
 function repeatRows(s: string) {
-  const times = s.match(timesWord)
-  const rows = s.match(rowRef)
-  if (!times || !rows) return
-  const more = /\b(noch|more)\b/i.test(s) ? 1 : 0
-  return countOf(rows) * (toNumber(times[1] ?? times[2]) + more)
+  const n = s.match(timesWord)
+  if (!n) return
+  const count = toNumber(n[2] ?? n[4])
+  const ref = s.match(rowRef)
+  const total = s.match(rowCount)
+  if (ref && total) return Number(total[1]) + countOf(ref) * count
+  const rows = ref ? countOf(ref) : Number(total?.[1])
+  if (!rows) return
+  return rows * (count + (n[1] || n[3] ? 1 : 0))
 }
 
-// „Stricke 12 Reihen glatt rechts“, „Knit 30 rounds“ → 12 bzw. 30.
+// „Stricke 12 Reihen glatt rechts“, „Knit 30 rounds“, „Stricke 2 Reihen 3 Mal“ → 12, 30, 6.
 const explicitRows = (s: string) =>
-  Number(
-    s.match(
-      /^(?:Stricke|Strick|Arbeite|Work|Knit|Purl|Continue)\b[^.]*?\b(\d+)\s+(?:Reihen|Runden|rows|rounds|rnds)\b/i,
-    )?.[1],
-  ) || undefined
+  /^(?:Stricke|Strick|Arbeite|Work|Knit|Purl|Continue)\b/i.test(s) && rowCount.test(s)
+    ? repeatRows(s) || Number(s.match(rowCount)?.[1])
+    : undefined
 
 const todo = (text: string, note = '', rows?: number): Todo => ({
   id: newId(),
@@ -95,23 +162,35 @@ const todo = (text: string, note = '', rows?: number): Todo => ({
     counter: {
       value: 0,
       step: 1,
-      unit: /\b(Runden?|Rnds?|rounds?)\b/i.test(`${text} ${note}`) ? 'Runden' : 'Reihen',
+      unit: inRounds(`${text} ${note}`) ? 'Runden' : 'Reihen',
       target: rows,
       countsRows: true,
     },
   }),
 })
 
-type Block = { kind: 'heading' | 'section' | 'text'; text: string; size: number }
+type Block = { kind: 'heading' | 'section' | 'text'; text: string; size: number; x: number }
+
+// Größter Abstand innerhalb eines Absatzes je Schriftgröße: etwas mehr als der engste Zeilenabstand.
+function pitches(lines: Line[]) {
+  const pitch = new Map<number, number>()
+  lines.forEach((line, i) => {
+    const prev = lines[i - 1]
+    const gap = prev?.page === line.page ? prev.y - line.y : 0
+    if (gap >= line.size) pitch.set(line.size, Math.min(gap, pitch.get(line.size) ?? gap))
+  })
+  return (size: number) => Math.min((pitch.get(size) ?? 1.6 * size) * 1.3, 2.2 * size)
+}
 
 // Fasst Zeilen zu Absätzen zusammen: neuer Absatz nach Leerzeile, Spaltensprung oder bei „Reihe N (…)“.
-function blocks(lines: Line[], body: number): Block[] {
+function blocks(lines: Line[], body: number, heads: Set<Line>): Block[] {
   const out: Block[] = []
+  const pitch = pitches(lines)
   let prev: Line | undefined
   for (const line of lines) {
     const kind = line.section
       ? 'section'
-      : isHeading(line, body)
+      : heads.has(line)
         ? 'heading'
         : line.size > body && line.text.length <= 40 && !/[.:!?]$/.test(line.text)
           ? 'section'
@@ -123,13 +202,25 @@ function blocks(lines: Line[], body: number): Block[] {
       prev &&
       prev.page === line.page &&
       prev.y > line.y &&
-      prev.y - line.y <= 1.6 * line.size &&
-      !isRow(line.text)
+      prev.y - line.y <= pitch(line.size) &&
+      !isRow(line.text) &&
+      // Nach einer abgeschlossenen Reihe beginnt ohne Einrückung ein neuer Absatz („Stricke diese 2 Reihen …“).
+      !(isRow(last.text) && /[.!?]$/.test(prev.text) && line.x <= last.x + 2)
     if (joins) last.text += `\n${line.text}`
-    else out.push({ kind, text: line.text, size: line.size })
+    else out.push({ kind, text: line.text, size: line.size, x: line.x })
     prev = line
   }
   return out
+}
+
+// Ein Satz, der mit einer Anweisung beginnt, ist ein eigener Schritt; andere Sätze ergänzen den vorigen als Notiz.
+const doNow =
+  /^(Stricke|Schlage|Nimm|Nehme|Kette|Hebe|Lege|Trenne|Schneide|Wiederhole|Arbeite|Platziere|Markiere|Vernähe|Wende|Fahre|Knit|Purl|Cast|Work|Repeat|Bind|Pick|Place|Turn|Join|Continue)\b/
+
+// „Stricke folgendermaßen:“ sagt nichts; „Stricke nun folgendermaßen Zunahmen …:“ schon.
+function said(intro?: string) {
+  const text = intro?.replace(/\s*\b(folgendermaßen|wie folgt|as follows)\b|:$/gi, '').trim()
+  return text?.includes(' ') ? text : undefined
 }
 
 // Macht aus Absätzen ToDos: Reihenanweisungen werden Zähler, „Es sollten nun …“ wird ein Kontrollpunkt.
@@ -140,7 +231,7 @@ function todosOf(paragraphs: string[]) {
   let current: Todo | undefined
   const flushRows = () => {
     if (!rows.length) return
-    const text = (intro ?? 'Reihen stricken').replace(/(\s+(wie folgt|as follows))?:$/i, '')
+    const text = said(intro) ?? rowsName(rows)
     todos.push(todo(text, rows.join('\n'), (intro ? explicitRows(intro) : undefined) ?? rowsIn(rows)))
     rows = []
     intro = undefined
@@ -154,10 +245,13 @@ function todosOf(paragraphs: string[]) {
     }
     const pending = rows
     current = undefined
-    for (const s of sentences(text)) {
+    // „Stricke folgendermaßen: Schlage 92 M an.“ → „Schlage 92 M an.“
+    for (const s of sentences(text).map((s) =>
+      s.replace(/^(Stricke|Arbeite|Work|Knit)\s+(folgendermaßen|wie folgt|as follows):\s+(?=\S)/i, ''),
+    )) {
       const repeated = pending.length ? repeatRows(s) : undefined
       if (repeated) {
-        todos.push(todo(s, [intro?.replace(/:$/, ''), ...pending].filter(Boolean).join('\n'), repeated))
+        todos.push(todo(s, [said(intro), ...pending].filter(Boolean).join('\n'), repeated))
         rows = []
         intro = undefined
         current = undefined
@@ -171,7 +265,7 @@ function todosOf(paragraphs: string[]) {
       } else if (explicitRows(s)) {
         flushRows()
         todos.push(todo(s, '', explicitRows(s)))
-      } else if (current) {
+      } else if (current && !doNow.test(s)) {
         flushRows()
         current.note = `${current.note} ${s}`.trim().slice(0, 2000)
       } else {
@@ -218,25 +312,37 @@ function shareWithColumns(parts: Part[]) {
   })
 }
 
+// Kapitel mit Infos statt Strickschritten sind nicht vorausgewählt.
+const info =
+  /^(über|about|größe|sizes?\b|sizing|material|maschenprobe|gauge|tension|abkürzung|abbreviation|begriff|glossar|workflow|ablauf|aufbau|überblick|overview|konstruktion|construction|tutorial|video|farbe|colou?r|notes?\b|hinweis|anmerkung|tipps?\b|technik|technique|zubehör|notions|nadel|needle|garn\b|yarn|maße|measurement|finished|schnitt|schematic|copyright|kontakt|contact|impressum|danke|thank|happy|legende|legend|symbol|inhalt|contents|vorwort|einleitung|introduction)/i
+
+// Ein Kapitel zum Stricken enthält eine Arbeitsanweisung oder Maschenzahl (nicht nur Garnfarben o. Ä.).
+const knits =
+  /strick|schlag|nimm|nehm|kett|wiederhol|arbeit|hebe|näh|spann|häkel|knit|purl|cast on|bind off|work|repeat|pick up|sew|weave|block|\b[kp]\d+\b|\d+\s*(M|Maschen|sts|stitches)\b/i
+
 export function suggest(all: Line[], size?: Size): DraftChapter[] {
   const body = bodySize(all)
+  const heads = headingsOf(all, body)
+  const isHeading = (l: Line) => heads.has(l)
   // Titel auf Seite 1 sind keine Kapitel: alles, was größer ist als die Überschriften dahinter
   // (bei einer einseitigen Anleitung die größte Zeile).
-  const later = all.filter((l) => l.page > 1 && isHeading(l, body)).map((l) => l.size)
+  const later = all
+    .filter((l) => l.page > 1 && isHeading(l) && titleCase(l.text) !== guessTitle(all))
+    .map((l) => l.size)
   const cut = later.length ? Math.max(...later) + 1 : Math.max(...all.map((l) => l.size))
-  const lines = all.filter((l) => l.page > 1 || l.size < cut)
+  // Der Titel steht oft auch auf der letzten Seite; er ist nirgends eine Überschrift.
+  const title = guessTitle(all).toLowerCase()
+  const lines = all.filter((l) => (l.page > 1 || l.size < cut) && titleCase(l.text).toLowerCase() !== title)
   const resolve = (t: string) => (size ? resolveSizes(t, size.count, size.index) : t)
-  const headingSizes = [...new Set(lines.filter((l) => isHeading(l, body)).map((l) => l.size))]
+  const headingSizes = [...new Set(lines.filter((l) => isHeading(l)).map((l) => l.size))]
   const partSize = headingSizes.length > 1 ? Math.max(...headingSizes) : Number.POSITIVE_INFINITY
   // Gibt es einen Teil „Anleitung“, sind nur dessen Kapitel vorausgewählt.
   const instructions = /^(strick)?(anleitung|instructions|pattern|directions)$/i
-  const hasInstructions = lines.some(
-    (l) => l.size === partSize && isHeading(l, body) && instructions.test(l.text),
-  )
+  const hasInstructions = lines.some((l) => l.size === partSize && isHeading(l) && instructions.test(l.text))
 
   const chapters: (DraftChapter & { parts: Part[] })[] = []
   let inInstructions = !hasInstructions
-  for (const block of blocks(lines, body)) {
+  for (const block of blocks(lines, body, heads)) {
     if (block.kind === 'heading') {
       const isPart = block.size === partSize
       if (isPart) inInstructions = !hasInstructions || instructions.test(block.text)
@@ -245,7 +351,7 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
         title: titleCase(block.text).slice(0, 120),
         rows: 0,
         sections: [],
-        selected: inInstructions && (!isPart || !hasInstructions),
+        selected: inInstructions && (!isPart || !hasInstructions) && !info.test(block.text),
         text: '',
         parts: [{ title: '', texts: [] }],
       })
@@ -258,11 +364,15 @@ export function suggest(all: Line[], size?: Size): DraftChapter[] {
   }
 
   for (const c of chapters) shareWithColumns(c.parts)
-  return chapters.map(({ parts, ...chapter }) => ({
-    ...chapter,
-    text: parts.flatMap(({ title, texts }) => (title ? [title, ...texts] : texts)).join('\n\n'),
-    sections: parts
-      .map(({ title, texts }) => ({ id: newId(), title: title.slice(0, 120), todos: todosOf(texts) }))
-      .filter((s, i) => s.todos.length || i === 0),
-  }))
+  // Eine Überschrift ohne Text darunter („START“ vor „Rückseite“) ist kein Kapitel.
+  return chapters
+    .filter((c) => c.parts.some((p) => p.texts.length))
+    .map(({ parts, ...chapter }) => ({
+      ...chapter,
+      selected: chapter.selected && parts.some((p) => p.texts.some((t) => knits.test(t))),
+      text: parts.flatMap(({ title, texts }) => (title ? [title, ...texts] : texts)).join('\n\n'),
+      sections: parts
+        .map(({ title, texts }) => ({ id: newId(), title: title.slice(0, 120), todos: todosOf(texts) }))
+        .filter((s, i) => s.todos.length || i === 0),
+    }))
 }

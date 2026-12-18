@@ -36,4 +36,16 @@ describe('Größen', () => {
   it('lässt Zahlenreihen mit anderer Länge stehen', () => {
     expect(resolveSizes('Reihe 1 (Rück-R) und 3 (4) 5', 4, 1)).toBe('Reihe 1 (Rück-R) und 3 (4) 5')
   })
+
+  it('kennt Doppelgrößen, Spannen, Doppelpunkte und Ordnungszahlen', () => {
+    expect(findSizeLists(['Größen XS/S (M/L) XL/XXL passend zum Brustumfang'])[0].sizes).toEqual([
+      'XS/S',
+      'M/L',
+      'XL/XXL',
+    ])
+    expect(findSizeLists(['Größen: XXS (XS) S (M) 2XL'])[0].sizes).toEqual(['XXS', 'XS', 'S', 'M', '2XL'])
+    expect(resolveSizes('Garn: 250-300 (300) 350 g', 3, 0)).toBe('Garn: 250-300 g')
+    expect(resolveSizes('Schlage 40 [44: 48] M an.', 3, 1)).toBe('Schlage 44 M an.')
+    expect(resolveSizes('in jeder 14. (12.) 10. Runde', 3, 1)).toBe('in jeder 12. Runde')
+  })
 })

@@ -36,17 +36,16 @@ describe('Vorschlag aus der PDF', () => {
     const chapters = suggest(arrangeVariants(clean), { count: 3, index: 1 })
     expect(chapters.map((c) => [c.title, c.selected])).toEqual([
       ['Infos', false],
-      ['Anleitung', false],
       ['Rand', true],
     ])
-    const [main, left, right] = chapters[2].sections
+    const [main, left, right] = chapters[1].sections
     expect(main.todos.map((t) => [t.text, t.counter?.target])).toEqual([
       ['Schlage 22 M an.', undefined],
       ['Stricke Reihe 1 und 2 insgesamt 3 Mal.', 6],
       ['Kontrolle: Es sollten nun 6 Reihen gestrickt sein.', undefined],
     ])
     expect(main.todos[1].note).toBe(
-      'Stricke glatt rechts wie folgt\nReihe 1 (Hin-R): Alle M re.\nReihe 2 (Rück-R): Alle M li.',
+      'Stricke glatt rechts\nReihe 1 (Hin-R): Alle M re.\nReihe 2 (Rück-R): Alle M li.',
     )
     // Spalten werden Unterkapitel, links zuerst.
     expect([left.title, left.todos[0].note]).toEqual(['Teil links', 'Reihe 1 (Hin-R): Zun, 2 re.'])

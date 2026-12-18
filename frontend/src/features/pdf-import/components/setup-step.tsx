@@ -14,8 +14,8 @@ type Props = { lines: Line[]; fileName: string; onNext: (setup: Setup) => void }
 
 export function SetupStep({ lines, fileName, onNext }: Props) {
   const lists = findSizeLists(lines.map((l) => l.text))
-  // Die letzte Liste ist meist die europäische (z. B. UK, dann EU).
-  const [list, setList] = useState(lists.at(-1))
+  // Gibt es eine europäische Liste (z. B. UK, dann EU), gilt sie; sonst die erste („Größen: XS (S) M“).
+  const [list, setList] = useState(lists.find((l) => /\b(EU|DE)\b/i.test(l.label)) ?? lists.at(0))
   const [size, setSize] = useState<string>()
   const index = list && size ? list.sizes.indexOf(size) : -1
 
@@ -30,7 +30,7 @@ export function SetupStep({ lines, fileName, onNext }: Props) {
           ...(list &&
             index >= 0 && {
               size: { count: list.sizes.length, index },
-              sizeLabel: `${list.label} ${size}`,
+              sizeLabel: list.label === 'Größe' ? size : `${list.label} ${size}`,
             }),
         })
       }}
